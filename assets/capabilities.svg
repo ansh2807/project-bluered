@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="460" viewBox="0 0 1280 460" role="img" aria-label="BlueRed capabilities: wake word, three AI brains, budget guard, research agent, coding agent, WhatsApp and email, screen vision, memory." xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#080a13"/><stop offset="1" stop-color="#0e1120"/></linearGradient>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<style>
+  .t { font-family: "Segoe UI Variable Text", "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif; }
+  .ic { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .ic .fill { stroke: none; }
+  .w1 { animation: w 1.6s ease-in-out infinite; } .w2 { animation: w 1.6s ease-in-out .3s infinite; }
+  @keyframes w { 0%,100% { opacity: .15; } 50% { opacity: 1; } }
+  .pulse { animation: w 1.4s ease-in-out infinite; }
+  .needle { transform-origin: 0 8px; animation: needle 3s ease-in-out infinite; }
+  @keyframes needle { 0%,100% { transform: rotate(-95deg); } 60% { transform: rotate(0deg); } }
+  .lens { animation: lens 3s ease-in-out infinite; }
+  @keyframes lens { 50% { transform: translate(-12px, -14px); } }
+  .d1 { animation: w 1.2s infinite; } .d2 { animation: w 1.2s .2s infinite; } .d3 { animation: w 1.2s .4s infinite; }
+  .check { stroke-dasharray: 20; animation: draw 2.4s ease-in-out infinite; }
+  @keyframes draw { 0% { stroke-dashoffset: 20; } 40%,100% { stroke-dashoffset: 0; } }
+</style>
+<rect width="1280" height="460" rx="22" fill="url(#bg)"/>
+<rect x="0.5" y="0.5" width="1279" height="459" rx="22" fill="none" stroke="#fff" stroke-opacity="0.07"/>
+<g transform="translate(40 40)">
+<rect width="285" height="180" rx="18" fill="#60a5fa" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0.6;0.32;0.32;0;0;0.6" keyTimes="0;0.02;0.1250;0.1550;0.97;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="180" rx="18" fill="none" stroke="#60a5fa" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0.6;1;1;0;0;0.6" keyTimes="0;0.02;0.1250;0.1550;0.97;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="54" r="30" fill="#60a5fa" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 54)" stroke="#60a5fa" fill="#60a5fa"><rect x="-7" y="-14" width="14" height="22" rx="7"/><path d="M-13 0a13 13 0 0 0 26 0M0 13v6"/><path d="M19 -8a16 16 0 0 1 0 16" class="w1"/><path d="M25 -13a24 24 0 0 1 0 26" class="w2"/></g>
+<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Wake word</text>
+<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">“Hey BlueRed” runs fully offline.</text>
+<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">Nothing leaves your PC until you ask.</text>
+<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">01</text>
+</g>
+<g transform="translate(345 40)">
+<rect width="285" height="180" rx="18" fill="#a78bfa" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.1249;0.1450;0.2500;0.2800;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="180" rx="18" fill="none" stroke="#a78bfa" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1249;0.1450;0.2500;0.2800;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="54" r="30" fill="#a78bfa" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 54)" stroke="#a78bfa" fill="#a78bfa"><circle cx="-12" cy="4" r="8"/><circle cx="12" cy="4" r="8"/><circle cx="0" cy="-12" r="8"/><circle cx="0" cy="-1" r="2.5" class="fill pulse"/></g>
+<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Three brains</text>
+<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">GPT, Gemini and Claude —</text>
+<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">the best one is picked for every task.</text>
+<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">02</text>
+</g>
+<g transform="translate(650 40)">
+<rect width="285" height="180" rx="18" fill="#34d399" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.2499;0.2700;0.3750;0.4050;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="180" rx="18" fill="none" stroke="#34d399" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2499;0.2700;0.3750;0.4050;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="54" r="30" fill="#34d399" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 54)" stroke="#34d399" fill="#34d399"><path d="M-18 8a18 18 0 0 1 36 0"/><path d="M0 8L10 -6" class="needle"/><circle cx="0" cy="8" r="2.5" class="fill"/></g>
+<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Budget guard</text>
+<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">Monthly caps per provider; traffic</text>
+<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">shifts away when one runs low.</text>
+<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">03</text>
+</g>
+<g transform="translate(955 40)">
+<rect width="285" height="180" rx="18" fill="#f472b6" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.3749;0.3950;0.5000;0.5300;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="180" rx="18" fill="none" stroke="#f472b6" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.3749;0.3950;0.5000;0.5300;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="54" r="30" fill="#f472b6" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 54)" stroke="#f472b6" fill="#f472b6"><path d="M-14 -16h18l8 8v24h-26z"/><path d="M-8 -4h14M-8 2h14M-8 8h8"/><circle cx="10" cy="10" r="7" class="lens"/><path d="M15 15l6 6" class="lens"/></g>
+<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Research agent</text>
+<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">Searches, reads and writes a cited</text>
+<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">HTML report while you keep working.</text>
+<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">04</text>
+</g>
+<g transform="translate(40 240)">
+<rect width="285" height="180" rx="18" fill="#f97316" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.4999;0.5200;0.6250;0.6550;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="180" rx="18" fill="none" stroke="#f97316" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4999;0.5200;0.6250;0.6550;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="54" r="30" fill="#f97316" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 54)" stroke="#f97316" fill="#f97316"><path d="M-10 -10l-10 10 10 10M10 -10l10 10-10 10"/><path d="M4 -14l-8 28" class="pulse"/></g>
+<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Coding agent</text>
+<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">Writes the code, installs packages,</text>
+<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">runs it and fixes it on its own.</text>
+<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">05</text>
+</g>
+<g transform="translate(345 240)">
+<rect width="285" height="180" rx="18" fill="#22c55e" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.6249;0.6450;0.7500;0.7800;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="180" rx="18" fill="none" stroke="#22c55e" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.6249;0.6450;0.7500;0.7800;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="54" r="30" fill="#22c55e" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 54)" stroke="#22c55e" fill="#22c55e"><path d="M-18 -12h36v20h-22l-8 7v-7h-6z"/><circle cx="-8" cy="-2" r="1.8" class="fill d1"/><circle cx="0" cy="-2" r="1.8" class="fill d2"/><circle cx="8" cy="-2" r="1.8" class="fill d3"/></g>
+<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">WhatsApp &amp; email</text>
+<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">Reads, drafts and sends —</text>
+<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">always after you approve.</text>
+<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">06</text>
+</g>
+<g transform="translate(650 240)">
+<rect width="285" height="180" rx="18" fill="#38bdf8" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.7499;0.7700;0.8750;0.9050;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="180" rx="18" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.7499;0.7700;0.8750;0.9050;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="54" r="30" fill="#38bdf8" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 54)" stroke="#38bdf8" fill="#38bdf8"><rect x="-20" y="-15" width="40" height="26" rx="3"/><path d="M-6 17h12"/><path d="M-11 -2q11 -10 22 0q-11 10 -22 0z"/><circle cx="0" cy="-2" r="3" class="fill pulse"/></g>
+<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Sees your screen</text>
+<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">“What's on my screen?” goes to</text>
+<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">the best vision model.</text>
+<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">07</text>
+</g>
+<g transform="translate(955 240)">
+<rect width="285" height="180" rx="18" fill="#f87171" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.8749;0.8950;1.0000;1.0000;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="180" rx="18" fill="none" stroke="#f87171" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.8749;0.8950;1.0000;1.0000;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="54" r="30" fill="#f87171" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 54)" stroke="#f87171" fill="#f87171"><path d="M-11 -16h22v32l-11 -8-11 8z"/><path d="M-5 -6l4 4 7 -8" class="check"/></g>
+<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Memory</text>
+<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">People, numbers, preferences —</text>
+<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">remembered across every chat.</text>
+<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">08</text>
+</g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozODFkM2Q5Ni1lMmQzLTQ1NGQtYTA1YS1jZDlhYjM0Mjk1ZjUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJa/on1K+Lb85G5GU3PUikkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozNmZiNTMyNy1iYzgyLTRiZGQtOGM3YS0zODAxZjNiZDhmMjdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoRa7GD0HivBR/BeM92qnBowAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg91n8CBKR6GI0VBUIa+ShqN0IlB1jkcgG2r6NxpIs41akZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAZxPXa9sLFqWibLDnAs0U0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIFKm7NN4vXsgVE+bADdzKGrNaqVRLOa3Cair/4hIsKnwZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GS87Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjM4MWQzZDk2LWUyZDMtNDU0ZC1hMDVhLWNkOWFiMzQyOTVmNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmI2YjEzNjMzLTljOTQtNGI4NS05YjQ5LTg1MWIzNTFmZmRlNHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCD3WfwIEpHoYjRUFQhr5KGo3QiUHWORyAbavo3GkizjVqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg3n2f8+WyCIxCg6Az5N4aoQfx8JSUX8kNgK1Xt5uag6yiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg2InhgLLYY5Mlk789JixME6YISqJ6AvzxsZttCyCG40B0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMbZrFqO0e96J6J9f7qgz8gayxJlSqD7myIFBYn2puLWOunZrRQuZyRaAPzXzkLXyBuWVy8KOdLckwi2wzElk/k=</c2pa:manifest></metadata></svg>

@@ -529,6 +529,7 @@ api.onJob((j: any) => {
       btn.onclick = () => api.openJob(j.id);
       b.append(btn);
     }
+    scroll();
   }
 });
 
