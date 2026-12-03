@@ -1,0 +1,14 @@
+node_modules/
+dist/
+release/
+.env
+*.log
+# runtime data never belongs in git
+data/
+*.local.json
+
+# local transfer archives
+*.tgz
+_to_delete/
+models/
+push-to-github.bat

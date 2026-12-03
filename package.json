@@ -1,0 +1,36 @@
+{
+  "name": "bluered",
+  "productName": "BlueRed",
+  "version": "1.0.0",
+  "description": "Voice-first Windows desktop AI that routes every request between GPT, Gemini and Claude by task and credit budget.",
+  "author": "Ansh Kalra",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "fetch-model": "node scripts/fetch-model.mjs",
+    "dist": "node scripts/fetch-model.mjs && node build.mjs --prod && electron-builder --win"
+  },
+  "devDependencies": {
+    "@lichess-org/vosk-browser": "^0.0.3",
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^22.10.0",
+    "@types/nodemailer": "^8.0.2",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.2",
+    "nodemailer": "^10.6.3",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ansh2807/project-bluered.git"
+  }
+}

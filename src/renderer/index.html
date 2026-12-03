@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:;" />
+  <title>BlueRed</title>
+  <link rel="stylesheet" href="hud.css" />
+</head>
+<body>
+  <div class="shell" id="shell">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><i class="b"></i><i class="r"></i></span>
+        <span class="name">Blue<em>Red</em></span>
+        <button class="chip" id="modeChip" title="Routing mode — click to change">Balanced</button>
+        <span class="wake-dot hidden" id="wakeDot" title="Listening for “Hey BlueRed”"></span>
+      </div>
+      <div class="actions">
+        <button class="icon" id="btnNew" title="New chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="icon" id="btnJobs" title="Background jobs"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><i class="count hidden" id="jobCount"></i></button>
+        <button class="icon" id="btnMemory" title="Memory"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+        <button class="icon" id="btnUsage" title="Usage & credits"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+        <button class="icon" id="btnSettings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        <button class="icon" id="btnPin" title="Keep on top" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 17v5M5 17h14l-2-4V5h1V3H6v2h1v8z"/></svg></button>
+        <button class="icon" id="btnHide" title="Hide (Ctrl+Shift+Space brings me back)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      </div>
+    </header>
+
+    <main id="chat" class="chat">
+      <div class="welcome" id="welcome">
+        <div class="orb"><i class="b"></i><i class="r"></i></div>
+        <h1>Hey <span id="welcomeName">Ansh</span>.</h1>
+        <p>Talk or type. I pick GPT, Gemini or Claude for each job and keep an eye on your credits.</p>
+        <div class="suggest">
+          <button data-q="Open YouTube and play Believer">Play Believer on YouTube</button>
+          <button data-q="What's on my screen right now?">What's on my screen?</button>
+          <button data-q="Find my latest invoice PDF in Downloads">Find a file</button>
+          <button data-q="Remind me in 30 minutes to drink water">Set a reminder</button>
+          <button data-q="Write a Python script that renames photos by date taken">Write some code</button>
+          <button data-q="Research the best budget EVs in India and compare them">Research something</button>
+        </div>
+        <p class="hint">Press <kbd id="hotkeyHint">Ctrl+Shift+Space</kbd> anywhere to talk.</p>
+      </div>
+    </main>
+
+    <div class="status" id="status" aria-live="polite"></div>
+
+    <div class="attachments" id="attachments"></div>
+    <footer class="composer">
+      <button class="mic" id="btnMic" title="Talk (Ctrl+Shift+Space)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <textarea id="input" rows="1" placeholder="Ask BlueRed anything…" title="Tip: paste or drop an image to show it"></textarea>
+      <button class="send" id="btnSend" title="Send (Enter)"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+    </footer>
+
+    <!-- Settings -->
+    <section class="panel hidden" id="panelSettings">
+      <div class="panel-head"><h2>Settings</h2><button class="icon close" data-close>✕</button></div>
+      <div class="panel-body">
+        <label class="field"><span>Your name</span><input id="setName" type="text" /></label>
+        <div class="field"><span>Routing</span>
+          <div class="seg" id="setMode">
+            <button data-v="cheapest">Cheapest</button><button data-v="balanced">Balanced</button><button data-v="quality">Quality</button>
+          </div>
+          <small id="modeHelp"></small>
+        </div>
+        <label class="field"><span>Model</span><select id="setPin"></select><small>Auto lets the router choose. Pick a model to force it for every request.</small></label>
+        <label class="toggle"><input type="checkbox" id="setVoice" /><span>Speak replies to voice requests</span></label>
+        <label class="toggle"><input type="checkbox" id="setWake" /><span>Wake word “Hey BlueRed” (runs offline)</span></label>
+        <small id="wakeStatus" class="fine"></small>
+        <label class="toggle"><input type="checkbox" id="setAutostart" /><span>Start BlueRed with Windows</span></label>
+
+        <h3>AI providers</h3>
+        <div id="providerCards"></div>
+        <h3>Email</h3>
+        <div class="card">
+          <input type="text" id="setEmail" placeholder="you@gmail.com" autocomplete="off" />
+          <input type="password" id="setEmailPass" placeholder="App password (16 letters)" autocomplete="off" />
+          <div class="card-head"><small class="fine">Gmail: turn on 2-step verification, then create an <a href="https://myaccount.google.com/apppasswords" target="_blank">app password</a>.</small><button class="small-btn" id="btnTestEmail">Test</button></div>
+          <div class="test-result" id="emailResult"></div>
+        </div>
+        <button class="primary" id="btnSaveSettings">Save settings</button>
+        <p class="fine">Keys are encrypted with Windows' secure storage and only ever sent to their own provider.</p>
+      </div>
+    </section>
+
+    <!-- Jobs -->
+    <section class="panel hidden" id="panelJobs">
+      <div class="panel-head"><h2>Background jobs</h2><button class="icon close" data-close>✕</button></div>
+      <div class="panel-body">
+        <div class="folder-links"><button class="small-btn" data-folder="reports">Open Reports</button><button class="small-btn" data-folder="projects">Open Projects</button></div>
+        <div id="jobsBody"></div>
+      </div>
+    </section>
+
+    <!-- Memory -->
+    <section class="panel hidden" id="panelMemory">
+      <div class="panel-head"><h2>Memory</h2><button class="icon close" data-close>✕</button></div>
+      <div class="panel-body">
+        <p class="fine">Things BlueRed remembers across chats. Say “remember that…” or add someone here.</p>
+        <div class="card add-mem">
+          <div class="row2"><select id="memKind"><option value="person">Person</option><option value="preference">Preference</option><option value="project">Project</option><option value="fact">Fact</option></select><input type="text" id="memName" placeholder="Name" /></div>
+          <input type="text" id="memDetails" placeholder="Details (e.g. sister, likes chai)" />
+          <div class="row2"><input type="text" id="memPhone" placeholder="Phone (optional)" /><input type="text" id="memEmail" placeholder="Email (optional)" /></div>
+          <button class="small-btn" id="btnAddMem">Add to memory</button>
+        </div>
+        <div id="memoryBody"></div>
+      </div>
+    </section>
+
+    <!-- Usage -->
+    <section class="panel hidden" id="panelUsage">
+      <div class="panel-head"><h2>Usage this month</h2><button class="icon close" data-close>✕</button></div>
+      <div class="panel-body" id="usageBody"></div>
+    </section>
+  </div>
+  <script src="hud.js"></script>
+</body>
+</html>
