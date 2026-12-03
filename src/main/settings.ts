@@ -43,7 +43,7 @@ export interface SettingsPatch {
 const ENV_KEYS: Record<ProviderId, string> = { openai: 'OPENAI_API_KEY', gemini: 'GEMINI_API_KEY', anthropic: 'ANTHROPIC_API_KEY' };
 
 const defaults = (): StoredSettings => ({
-  userName: 'Ansh',
+  userName: '',
   routingMode: 'balanced',
   voiceReplies: true,
   wakeWord: false,
@@ -137,7 +137,7 @@ export class SettingsStore {
   }
 
   update(patch: SettingsPatch) {
-    if (patch.userName !== undefined) this.data.userName = patch.userName.trim() || 'Ansh';
+    if (patch.userName !== undefined) this.data.userName = patch.userName.trim();
     if (patch.routingMode) this.data.routingMode = patch.routingMode;
     if (patch.voiceReplies !== undefined) this.data.voiceReplies = patch.voiceReplies;
     if (patch.pinnedModel !== undefined) this.data.pinnedModel = patch.pinnedModel || undefined;

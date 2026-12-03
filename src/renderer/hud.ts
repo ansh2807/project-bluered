@@ -381,7 +381,7 @@ $('btnSaveSettings').addEventListener('click', async () => {
   syncWake();
   renderModeChip();
   const wn = document.getElementById('welcomeName');
-  if (wn) wn.textContent = settings.userName;
+  if (wn) wn.textContent = settings.userName || 'there';
   $('panelSettings').classList.add('hidden');
   statusEl.textContent = 'Settings saved.';
 });
@@ -418,7 +418,7 @@ $('btnUsage').addEventListener('click', async () => {
   settings = await api.getSettings();
   const info = await api.info();
   $('hotkeyHint').textContent = info.hotkey;
-  $('welcomeName').textContent = settings.userName;
+  $('welcomeName').textContent = settings.userName || 'there';
   renderModeChip();
   const anyKey = Object.values(settings.providers).some((p: any) => p.hasKey);
   if (!anyKey) { renderSettings(); $('panelSettings').classList.remove('hidden'); }

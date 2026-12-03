@@ -91,7 +91,7 @@ function makeAgent(behaviour: Partial<Record<ProviderId, (req: ChatRequest) => C
   const enabled = { enabled: true, monthlyBudgetUsd: 10, freeTier: false };
   const router = new Router(() => ({ models: DEFAULT_MODELS, mode: 'balanced', providers: { openai: enabled, gemini: enabled, anthropic: enabled } }), ledger);
   const agent = new Agent({
-    router, ledger, providers, tools, getKey: () => 'k', userName: () => 'Ansh',
+    router, ledger, providers, tools, getKey: () => 'k', userName: () => 'Test User',
     toolCtx: { host, reminders: { add: () => 'r1', list: () => [], cancel: () => true }, memory: new MemoryStore({ load: () => [], save: () => {} }), jobs: new JobManager({ load: () => [], save: () => {} }), mail: noMail },
   });
   return { agent, calls, ledger, router, host };

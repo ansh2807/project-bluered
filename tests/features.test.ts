@@ -50,28 +50,28 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bluered-'));
 
 test('memory merges by name, normalises Indian numbers and finds people by first name', () => {
   const m = mem();
-  m.upsert('person', 'Rohit Sharma', { details: 'college friend', phone: '98765 43210' });
-  m.upsert('person', 'rohit sharma', { details: 'works at TCS', email: 'rohit@example.com' });
+  m.upsert('person', 'Alex Sample', { details: 'college friend', phone: '90000 00001' });
+  m.upsert('person', 'alex sample', { details: 'works at Example Corp', email: 'alex@example.com' });
   assert.equal(m.all().length, 1);
-  const r = m.findPerson('rohit')!;
-  assert.equal(r.phone, '919876543210');
-  assert.match(r.details, /college friend; works at TCS/);
+  const r = m.findPerson('alex')!;
+  assert.equal(r.phone, '919000000001');
+  assert.match(r.details, /college friend; works at Example Corp/);
   assert.equal(normalizePhone('+1 (415) 555-0100'), '14155550100');
-  assert.match(m.promptSummary(), /\[person\] Rohit Sharma/);
-  assert.equal(m.search('tcs')[0].name, 'Rohit Sharma');
+  assert.match(m.promptSummary(), /\[person\] Alex Sample/);
+  assert.equal(m.search('example corp')[0].name, 'Alex Sample');
 });
 
 test('WhatsApp: unknown contacts are refused, known ones confirmed then sent', async () => {
   const { host, calls } = fakeHost(tmp());
   const memory = mem();
   const ctx = ctxFor(host, memory);
-  assert.match(await tool('send_whatsapp').run({ to: 'Priya', message: 'hi' }, ctx), /don't have a contact/);
-  memory.upsert('person', 'Priya', { phone: '9123456780' });
-  const out = await tool('send_whatsapp').run({ to: 'Priya', message: 'Reached home' }, ctx);
+  assert.match(await tool('send_whatsapp').run({ to: 'Sam Demo', message: 'hi' }, ctx), /don't have a contact/);
+  memory.upsert('person', 'Sam Demo', { phone: '90000 00002' });
+  const out = await tool('send_whatsapp').run({ to: 'Sam', message: 'Reached home' }, ctx);
   assert.equal(calls.confirms.length, 1);
   assert.match(calls.confirms[0], /Reached home/);
-  assert.equal(calls.opened[0], 'whatsapp://send?phone=919123456780&text=Reached%20home');
-  assert.match(out, /Sent to Priya/);
+  assert.equal(calls.opened[0], 'whatsapp://send?phone=919000000002&text=Reached%20home');
+  assert.match(out, /Sent to Sam Demo/);
 });
 
 test('WhatsApp: a "no" sends nothing', async () => {
@@ -123,7 +123,7 @@ function agentWith(script: (req: ChatRequest) => ChatResponse, host: Host) {
   const on = { enabled: true, monthlyBudgetUsd: 0, freeTier: false };
   const router = new Router(() => ({ models: DEFAULT_MODELS, mode: 'balanced', providers: { openai: on, gemini: on, anthropic: on } }), ledger);
   const jobs = new JobManager({ load: () => [], save: () => {} });
-  const agent = new Agent({ router, ledger, providers, tools: ALL_TOOLS, getKey: () => 'k', userName: () => 'Ansh', toolCtx: { host, memory: mem(), jobs, mail: mailFake(), reminders: { add: () => 'r', list: () => [], cancel: () => true } } });
+  const agent = new Agent({ router, ledger, providers, tools: ALL_TOOLS, getKey: () => 'k', userName: () => 'Test User', toolCtx: { host, memory: mem(), jobs, mail: mailFake(), reminders: { add: () => 'r', list: () => [], cancel: () => true } } });
   const finished = (kind: string) => new Promise<Job>((res) => jobs.onChange((j) => { if (j.kind === kind && j.status !== 'running') res(j); }));
   return { agent, jobs, finished };
 }

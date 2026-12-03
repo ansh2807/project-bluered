@@ -79,7 +79,7 @@ export class MemoryStore {
       .map((x) => x.i);
   }
 
-  /** Best person match for "message Rohit" style requests. */
+  /** Best person match for "message Alex" style requests. */
   findPerson(name: string): MemoryItem | undefined {
     const n = norm(name);
     const people = this.items.filter((i) => i.kind === 'person');

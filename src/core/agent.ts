@@ -77,7 +77,7 @@ export class Agent {
     const now = new Date().toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'short' });
     const memory = this.deps.memoryContext?.().trim();
     return [
-      `You are BlueRed, a voice-first desktop assistant running on ${this.deps.userName()}'s Windows PC.`,
+      `You are BlueRed, a voice-first desktop assistant running on ${this.deps.userName().trim() ? `${this.deps.userName().trim()}'s` : 'the user\'s'} Windows PC.`,
       'Act, don\'t lecture: when a tool can do what the user asked, call it instead of explaining how.',
       'Replies are often spoken aloud. Keep them short (1–3 sentences) unless the user asks for detail. Use markdown only for code or lists the user needs to read.',
       'Never invent file paths, search results, phone numbers or facts — use a tool or say you don\'t know.',
