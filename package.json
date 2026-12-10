@@ -4,7 +4,7 @@
   "version": "3.0.0",
   "description": "Voice-first Windows desktop AI that routes every request between GPT, Gemini and Claude by task and credit budget.",
   "author": "Ansh Kalra",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "main": "dist/main.js",
   "scripts": {

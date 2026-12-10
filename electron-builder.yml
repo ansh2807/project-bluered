@@ -12,6 +12,8 @@ files:
   - package.json
 # Offline wake-word model (downloaded by `npm run fetch-model`), shipped inside the installer
 extraResources:
+  - from: LICENSE
+    to: BlueRed-LICENSE.txt
   - from: models
     to: models
     filter: ["*.tar.gz"]

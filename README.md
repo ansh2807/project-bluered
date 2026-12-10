@@ -227,4 +227,4 @@ Model IDs and prices are in [`src/core/router/catalog.ts`](src/core/router/catal
   <img src="assets/footer.svg" width="100%" alt="BlueRed — built by Ansh Kalra (DRAG)">
 </p>
 
-<p align="center"><sub>© 2026 Ansh Kalra. All rights reserved.</sub></p>
+<p align="center"><sub>© 2026 Ansh Kalra. Licensed under the <a href="LICENSE">MIT License</a>.</sub></p>
