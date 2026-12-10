@@ -2,112 +2,177 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <meta name="theme-color" content="#0b0d14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f7ff" />
+  <meta name="color-scheme" content="light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BlueRed" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="app.css" />
   <title>BlueRed</title>
 </head>
 <body>
+  <!-- drifting brand orbs (pure 2D motion, behind everything) -->
+  <div class="sky" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></div>
+
   <!-- pairing -->
   <section id="pairView" class="screen hidden">
     <div class="pair">
-      <div class="orb"><i class="b"></i><i class="r"></i></div>
+      <div class="orb" aria-hidden="true"><i class="b"></i><i class="r"></i></div>
       <h1>Connect to <span class="grad">BlueRed</span></h1>
       <p>On your PC say <b>“pair my phone”</b>, then scan the QR code — or type the 6-digit PIN shown there.</p>
-      <input id="pin" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code" />
-      <input id="devName" placeholder="Name this phone" />
+      <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" autocomplete="one-time-code" aria-label="6-digit PIN" />
+      <input id="devName" placeholder="Name this phone" aria-label="Phone name" maxlength="40" />
       <button class="primary" id="btnPair">Connect</button>
-      <p class="err" id="pairErr"></p>
+      <p class="err" id="pairErr" role="alert"></p>
+      <p class="fine">Stays on your Wi-Fi. Nothing goes through the cloud.</p>
     </div>
   </section>
 
   <!-- main -->
   <section id="appView" class="screen hidden">
     <header>
-      <div class="brand"><span class="logo"><i class="b"></i><i class="r"></i></span><b>Blue<em>Red</em></b></div>
-      <span class="conn" id="conn">connecting…</span>
+      <div class="brand"><span class="logo" aria-hidden="true"><i class="b"></i><i class="r"></i></span><b>Blue<em>Red</em></b></div>
+      <div class="hright">
+        <button class="chip install hidden" id="installChip">Install</button>
+        <span class="conn" id="conn" role="status"><i></i><span>connecting…</span></span>
+      </div>
     </header>
+    <div class="banner hidden" id="banner" role="status"><span id="bannerText"></span><button id="bannerBtn">Retry now</button></div>
 
     <main>
       <!-- chat -->
       <div class="tab" id="tab-chat">
-        <div class="chat" id="chat">
-          <div class="hello"><h2>Your PC, in your pocket.</h2><p>Ask anything, or tell your PC what to do — “open Spotify”, “what’s on my screen?”, “send me last month’s invoice”.</p></div>
+        <div class="chat" id="chat" aria-live="polite">
+          <div class="hello">
+            <div class="orb small" aria-hidden="true"><i class="b"></i><i class="r"></i></div>
+            <h2>Your PC, in your pocket.</h2>
+            <p>Ask anything, or tell your PC what to do.</p>
+            <div class="sugg">
+              <button data-say="Open Spotify">Open Spotify</button>
+              <button data-say="What's on my screen?">What’s on my screen?</button>
+              <button data-say="Send me the last file I downloaded">Send me my last download</button>
+            </div>
+            <div class="card installCard hidden" id="installCard">
+              <b>Install BlueRed</b><span id="installHint">Add it to your home screen — then share photos and links from any app straight to your PC.</span>
+              <button class="primary" id="installBtn">Install app</button>
+            </div>
+          </div>
         </div>
         <div class="composer">
           <button class="mic" id="mic" aria-label="Hold to talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-          <input id="msg" placeholder="Message your PC…" enterkeyhint="send" />
+          <input id="msg" placeholder="Message your PC…" enterkeyhint="send" aria-label="Message" />
           <button class="send" id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
         </div>
       </div>
 
       <!-- remote -->
       <div class="tab hidden" id="tab-remote">
-        <div class="grid3">
-          <button data-media="previous">⏮</button><button data-media="play_pause">⏯</button><button data-media="next">⏭</button>
-        </div>
-        <label class="lbl">Volume <span id="volVal">50</span>%</label>
-        <input type="range" id="vol" min="0" max="100" value="50" />
-        <div class="grid3 small">
-          <button data-media="mute">Mute</button><button id="lock">Lock PC</button><button id="viewBtn">View screen</button>
+        <div class="card">
+          <div class="grid3 media">
+            <button data-media="previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 6l-9 6 9 6z"/></svg></button>
+            <button data-media="play_pause" class="hero" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M7 5l11 7-11 7z"/></svg></button>
+            <button data-media="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 6l9 6-9 6z"/></svg></button>
+          </div>
+          <label class="lbl" for="vol">Volume <span id="volVal">50</span>%</label>
+          <input type="range" id="vol" min="0" max="100" value="50" />
+          <div class="grid3 small">
+            <button data-media="mute">Mute</button><button id="lock">Lock PC</button><button id="viewBtn">View screen</button>
+          </div>
         </div>
         <div class="viewer hidden" id="viewer">
           <img id="frame" alt="Your PC screen" />
-          <p class="hint">Drag to move the mouse · tap to click · two-finger tap = right-click · two-finger drag = scroll</p>
+          <p class="hint">Tap to click · two-finger tap = right-click · two-finger drag = scroll</p>
         </div>
-        <div class="pad" id="pad"><span>Touchpad</span></div>
+        <div class="pad" id="pad"><span>Touchpad</span><small>drag to move · tap to click</small></div>
         <div class="row2"><button id="lclick">Left click</button><button id="rclick">Right click</button></div>
-        <div class="keys">
-          <input id="typeBox" placeholder="Type on your PC…" />
-          <div class="grid4 small"><button data-key="enter">Enter</button><button data-key="backspace">⌫</button><button data-key="esc">Esc</button><button data-key="alt+tab">Alt+Tab</button>
+        <div class="card keys">
+          <input id="typeBox" placeholder="Type on your PC…" enterkeyhint="send" aria-label="Type on your PC" />
+          <div class="grid4 small"><button data-key="enter">Enter</button><button data-key="backspace" aria-label="Backspace">⌫</button><button data-key="esc">Esc</button><button data-key="alt+tab">Alt+Tab</button>
             <button data-key="win+d">Desktop</button><button data-key="ctrl+c">Copy</button><button data-key="ctrl+v">Paste</button><button data-key="f5">F5</button></div>
         </div>
-        <div class="row2"><input id="appName" placeholder="App name (e.g. Chrome)" /><button id="openApp">Open</button></div>
+        <div class="row2 app"><input id="appName" placeholder="App name (e.g. Chrome)" aria-label="App name" /><button id="openApp">Open</button></div>
       </div>
 
       <!-- files -->
       <div class="tab hidden" id="tab-files">
         <h3>Send to PC</h3>
-        <label class="drop" for="filePick">Choose photos or files<input type="file" id="filePick" multiple hidden /></label>
+        <label class="drop" for="filePick"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>Choose photos or files</span><input type="file" id="filePick" multiple hidden /></label>
         <div id="uploads"></div>
         <h3>From your PC</h3>
         <div id="received"><p class="hint">Files your PC sends show up here.</p></div>
         <h3>Clipboard</h3>
-        <textarea id="clipText" rows="3" placeholder="Text to send to the PC clipboard"></textarea>
+        <textarea id="clipText" rows="3" placeholder="Text to send to the PC clipboard" aria-label="Clipboard text"></textarea>
         <div class="row2"><button id="clipSend">Send to PC</button><button id="clipGet">Get PC clipboard</button></div>
       </div>
 
       <!-- camera -->
       <div class="tab hidden" id="tab-camera">
         <h3>Show BlueRed what you see</h3>
-        <label class="drop big" for="camPick">📷 Take a photo<input type="file" id="camPick" accept="image/*" capture="environment" hidden /></label>
-        <img id="camPreview" class="hidden" alt="" />
-        <input id="camQ" placeholder="Question (optional) — e.g. what plant is this?" />
+        <label class="drop big" for="camPick"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Take a photo</span><input type="file" id="camPick" accept="image/*" capture="environment" hidden /></label>
+        <img id="camPreview" class="hidden" alt="Your photo" />
+        <input id="camQ" placeholder="Question (optional) — e.g. what plant is this?" aria-label="Question about the photo" />
         <button class="primary" id="camAsk" disabled>Ask</button>
         <div class="answer" id="camAnswer"></div>
       </div>
+
+      <!-- phone -->
+      <div class="tab hidden" id="tab-phone">
+        <div id="actions"></div>
+        <div class="tiles">
+          <div class="tile" id="batTile">
+            <div class="gauge" id="batGauge"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="track" cx="18" cy="18" r="15.5"/><circle class="fill" id="batFill" cx="18" cy="18" r="15.5"/></svg><b id="batPct">–</b></div>
+            <span class="tl">Battery</span><small id="batSub">checking…</small>
+          </div>
+          <div class="tile" id="netTile">
+            <div class="netIcon" id="netIcon" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <span class="tl">Network</span><small id="netSub">checking…</small>
+          </div>
+        </div>
+        <button class="torch" id="torchBtn" aria-pressed="false">
+          <span class="bulb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 2h8l-1 6H9zM9 8h6v13H9zM12 12v3"/></svg></span>
+          <span><b id="torchLbl">Flashlight</b><small id="torchSub">Tap to turn on</small></span>
+        </button>
+        <p class="hint">Your PC can ask this phone to call or text someone — you’ll always tap to confirm here. Say “find my phone” on the PC to make it ring.</p>
+      </div>
     </main>
 
-    <nav>
+    <nav id="nav">
+      <i class="ind" id="navInd" aria-hidden="true"></i>
       <button data-tab="chat" class="on"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Chat</button>
       <button data-tab="remote"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Remote</button>
       <button data-tab="files"><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>Files</button>
       <button data-tab="camera"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera</button>
+      <button data-tab="phone"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>Phone<i class="badge hidden" id="actBadge"></i></button>
     </nav>
   </section>
 
+  <!-- sheet: call / text requests from the PC, shared items -->
+  <div class="scrim hidden" id="scrim"></div>
+  <section class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <i class="grab" aria-hidden="true"></i>
+    <div class="sheetIcon" id="sheetIcon" aria-hidden="true"></div>
+    <h2 id="sheetTitle"></h2>
+    <p id="sheetBody"></p>
+    <div id="sheetExtra"></div>
+    <a class="primary big" id="sheetGo" href="#">Go</a>
+    <button class="ghost" id="sheetNo">Not now</button>
+  </section>
+
   <!-- find my phone -->
-  <section id="ringView" class="ring hidden">
-    <div class="pulse"></div>
+  <section id="ringView" class="ring hidden" aria-live="assertive">
+    <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="ringOrb" aria-hidden="true"><i class="b"></i><i class="r"></i></div>
     <h1>Here I am!</h1>
+    <p id="ringHint">Your PC is looking for this phone.</p>
     <button id="found">I found it</button>
   </section>
 
-  <div class="toast hidden" id="toast"></div>
+  <div class="toast hidden" id="toast" role="status"></div>
   <script src="app.js"></script>
 </body>
 </html>

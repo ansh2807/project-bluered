@@ -34,21 +34,60 @@ export function extractCode(reply: string): string {
   return code;
 }
 
+/**
+ * In-context half of the bridge. Only strings cross between BlueRed and the skill: a host
+ * object (function, promise, error, plain object) reachable from skill code would hand it
+ * the host's Function constructor via `.constructor.constructor` and escape the sandbox.
+ */
+const SETUP = `(function (b, inputJson) {
+  'use strict';
+  const call = async (fn, ...args) => {
+    let r;
+    try { r = await fn(...args); } catch (e) { throw new Error(String(e)); }
+    return String(r);
+  };
+  const api = Object.freeze({
+    tool: async (name, args) => call(b.tool, String(name), JSON.stringify(args === undefined ? {} : args)),
+    fetch: async (url, init) => JSON.parse(await call(b.fetch, String(url), JSON.stringify(init === undefined ? {} : init))),
+    sleep: async (ms) => { await call(b.sleep, String(Number(ms) || 0)); },
+    log: (...parts) => { b.log(parts.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')); },
+  });
+  Object.defineProperty(globalThis, 'api', { value: api });
+  Object.defineProperty(globalThis, 'input', { value: JSON.parse(inputJson) });
+  Object.defineProperty(globalThis, 'console', { value: Object.freeze({ log: api.log, error: api.log, warn: api.log }) });
+})`;
+
 /** Run skill code: `async (input, api) => { <code> }` in a fresh context with no require/process. */
 export async function runSkillCode(code: string, input: Record<string, unknown>, api: SkillApi, timeoutMs = 120_000): Promise<string> {
   const logs: string[] = [];
-  const safeApi: SkillApi = {
-    tool: (n, a) => api.tool(String(n), a ?? {}),
-    fetch: (u, i) => api.fetch(String(u), i),
-    sleep: (ms) => new Promise((r) => setTimeout(r, Math.min(Number(ms) || 0, 60_000))),
-    log: (...p) => { logs.push(p.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')); api.log(...p); },
-  };
-  const ctx = vm.createContext({ input: structuredClone(input), api: safeApi, JSON, Math, Date, String, Number, Array, Object, RegExp, Promise, console: { log: safeApi.log } }, { codeGeneration: { strings: false, wasm: false } });
-  const script = new vm.Script(`(async () => {\n${code}\n})()`, { filename: 'skill.js' });
-  const run = script.runInContext(ctx, { timeout: 2000 }) as Promise<unknown>;
+  const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+  // Host side of the bridge: takes strings, returns strings (or throws plain strings).
+  const bridge = Object.freeze({
+    tool: async (name: string, argsJson: string) => {
+      try { return String(await api.tool(name, JSON.parse(argsJson))); } catch (e) { throw errText(e); }
+    },
+    fetch: async (url: string, initJson: string) => {
+      try {
+        const init = JSON.parse(initJson) as RequestInit;
+        const r = await api.fetch(url, { method: init.method, headers: init.headers, body: typeof init.body === 'string' ? init.body : undefined });
+        return JSON.stringify({ status: Number(r.status), text: String(r.text) });
+      } catch (e) { throw errText(e); }
+    },
+    sleep: (ms: string) => new Promise<string>((r) => setTimeout(() => r(''), Math.min(Math.max(Number(ms) || 0, 0), 60_000))),
+    log: (line: string) => { logs.push(String(line).slice(0, 2000)); api.log(String(line)); },
+  });
+  const ctx = vm.createContext({}, { codeGeneration: { strings: false, wasm: false } });
+  (vm.runInContext(SETUP, ctx) as (b: unknown, i: string) => void)(bridge, JSON.stringify(input ?? {}));
+  const script = new vm.Script(`(async () => {
+  const r = await (async () => {\n${code}\n})();
+  return r === undefined ? '' : typeof r === 'string' ? r : JSON.stringify(r);
+})()`, { filename: 'skill.js' });
+  const run = script.runInContext(ctx, { timeout: 2000 }) as Promise<string>;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const result = await Promise.race([run, new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`Skill timed out after ${timeoutMs / 1000}s`)), timeoutMs); })]).finally(() => clearTimeout(timer));
-  const out = result === undefined ? '' : typeof result === 'string' ? result : JSON.stringify(result);
+  const result = await Promise.race([run, new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error(`Skill timed out after ${timeoutMs / 1000}s`)), timeoutMs); })])
+    .catch((e) => { throw e instanceof Error ? e : new Error(String(e)); })
+    .finally(() => clearTimeout(timer));
+  const out = String(result ?? '');
   return [out, logs.length ? `\n[log]\n${logs.slice(-20).join('\n')}` : ''].join('').trim() || 'Done.';
 }
 

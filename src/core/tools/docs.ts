@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import { buildDocx, buildResumeDocx, buildXlsx, chunkText, editXlsx, readXlsx, resumeHtml, searchChunks, type Chunk, type Resume, type SheetSpec } from '../docs.ts';
 import { reportPage, slugify } from '../markdown.ts';
 import { resolveUserPath } from './files.ts';
+import { isInside } from './safety.ts';
 import { bool, num, str, type Tool, type ToolContext } from './types.ts';
 
 async function outPath(ctx: ToolContext, given: string, title: string, ext: string): Promise<string> {
@@ -80,7 +81,13 @@ export const docTools: Tool[] = [
     name: 'excel_read',
     description: 'Read the contents of an Excel workbook (first sheet or a named one).',
     parameters: { type: 'object', properties: { path: { type: 'string' }, sheet: { type: 'string' } }, required: ['path'] },
-    async run(a, ctx) { return readXlsx(resolveUserPath(str(a.path), ctx.host), str(a.sheet) || undefined); },
+    async run(a, ctx) {
+      const p = resolveUserPath(str(a.path), ctx.host);
+      const st = await fs.stat(p).catch(() => null);
+      if (!st) return `${p} does not exist. Use search_files to find it.`;
+      if (st.size > 50_000_000) return 'That workbook is over 50 MB — too large to read here.';
+      return readXlsx(p, str(a.sheet) || undefined);
+    },
   },
   {
     name: 'excel_add_row',
@@ -150,19 +157,21 @@ export const docTools: Tool[] = [
       await fs.mkdir(path.dirname(idxFile), { recursive: true });
       let existing: Chunk[] = [];
       try { existing = JSON.parse(await fs.readFile(idxFile, 'utf8')); } catch { /* new */ }
-      const merged = [...existing.filter((c) => !c.file.startsWith(root)), ...chunks];
+      // isInside, not startsWith: re-indexing D:\\Docs must not wipe D:\\Docs2.
+      const merged = [...existing.filter((c) => !isInside(c.file, root)), ...chunks];
       await fs.writeFile(idxFile, JSON.stringify(merged));
+      if (!todo.length) return `No readable documents (PDF, Word, Excel, PowerPoint, text) found in ${root}.`;
       return `Indexed ${files} documents (${chunks.length} passages) from ${root}${skipped ? `; ${skipped} could not be read` : ''}. Ask me anything about them.`;
     },
   },
   {
     name: 'ask_documents',
     description: 'Answer a question using the indexed documents, citing which files the answer came from.',
-    parameters: { type: 'object', properties: { question: { type: 'string' } }, required: ['question'] },
+    parameters: { type: 'object', properties: { question: { type: 'string' }, k: { type: 'number', description: 'How many passages to use (default 8, max 20)' } }, required: ['question'] },
     async run(a, ctx) {
       let chunks: Chunk[] = [];
       try { chunks = JSON.parse(await fs.readFile(INDEX_FILE(ctx), 'utf8')); } catch { return 'No documents indexed yet. Say "index my Documents folder" first.'; }
-      const hits = searchChunks(chunks, str(a.question), Math.round(num(a.k, 8)));
+      const hits = searchChunks(chunks, str(a.question), Math.max(1, Math.min(20, Math.round(num(a.k, 8)))));
       if (!hits.length) return 'Nothing in the indexed documents matches that.';
       const context = hits.map((h, i) => `[${i + 1}] ${path.basename(h.file)}\n${h.text}`).join('\n\n');
       const r = await ctx.runTask(`Question: ${str(a.question)}\n\nPassages:\n${context}`, {

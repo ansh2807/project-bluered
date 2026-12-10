@@ -1,3 +1,4 @@
+import { safeFetch } from './safety.ts';
 import { clamp, num, str, type Tool } from './types.ts';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140 Safari/537.36';
@@ -35,11 +36,13 @@ export function parseDuckResults(html: string): { title: string; url: string; sn
 export const webTools: Tool[] = [
   {
     name: 'open_url',
-    description: 'Open a website in the default browser. For YouTube songs/videos, pass a YouTube search URL.',
-    parameters: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
+    description: 'Open a website in the default browser. For YouTube songs/videos, pass a YouTube search URL like https://www.youtube.com/results?search_query=lofi+beats.',
+    parameters: { type: 'object', properties: { url: { type: 'string', description: 'http(s) address; "example.com" is fine' } }, required: ['url'] },
     async run(a, { host }) {
       let url = str(a.url).trim();
+      if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^https?:\/\//i.test(url) && !/^[^:/]+:\d+(\/|$)/.test(url)) return `Only web links (http/https) can be opened this way, not "${url.split(':')[0]}:" links. Use open_app or open_settings_page instead.`;
       if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      try { new URL(url); } catch { return `"${a.url}" is not a valid web address.`; }
       await host.openExternal(url);
       return `Opened ${url}`;
     },
@@ -53,8 +56,9 @@ export const webTools: Tool[] = [
       required: ['query'],
     },
     async run(a, { host }) {
-      const q = str(a.query);
-      if (a.open_in_browser) await host.openExternal(`https://www.google.com/search?q=${encodeURIComponent(q)}`);
+      const q = str(a.query).trim();
+      if (!q) return 'Give me something to search for.';
+      if (a.open_in_browser === true || a.open_in_browser === 'true') await host.openExternal(`https://www.google.com/search?q=${encodeURIComponent(q)}`);
       try {
         const res = await host.fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(15_000) });
         const results = parseDuckResults(await res.text());
@@ -67,19 +71,22 @@ export const webTools: Tool[] = [
   },
   {
     name: 'fetch_webpage',
-    description: 'Download a web page and return its readable text (for reading articles, docs, research).',
-    parameters: { type: 'object', properties: { url: { type: 'string' }, max_chars: { type: 'number' } }, required: ['url'] },
+    description: 'Download a public web page and return its readable text (articles, docs, research). Local-network and localhost addresses are blocked.',
+    parameters: { type: 'object', properties: { url: { type: 'string', description: 'Full http(s) URL' }, max_chars: { type: 'number', description: 'Default 12000, max 60000' } }, required: ['url'] },
     async run(a, { host }) {
+      let url = str(a.url).trim();
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'https://' + url;
       try {
-        const res = await host.fetch(str(a.url), { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20_000) });
-        if (!res.ok) return `Page returned HTTP ${res.status}.`;
-        const type = res.headers.get('content-type') ?? '';
-        const body = await res.text();
-        const text = type.includes('html') ? htmlToText(body) : body;
+        const res = await safeFetch(host, url, { headers: { 'user-agent': UA, accept: 'text/html,text/plain,application/json;q=0.9,*/*;q=0.5' }, maxBytes: 3_000_000 });
+        if (!res.ok) return `The page returned HTTP ${res.status}${res.status === 403 || res.status === 429 ? ' (the site blocks automated readers — try another source)' : ''}.`;
+        const type = res.contentType.toLowerCase();
+        if (/^(image|video|audio)\/|application\/(pdf|zip|octet-stream)/.test(type)) return `That link is a ${type.split(';')[0]} file, not a web page — it can't be read as text.`;
+        const text = type.includes('html') || /^\s*<(!doctype|html)/i.test(res.text) ? htmlToText(res.text) : res.text;
         const max = clamp(num(a.max_chars, 12_000), 1000, 60_000);
+        if (!text.trim()) return 'The page has no readable text (it may need JavaScript). Try another source.';
         return text.length > max ? text.slice(0, max) + '\n…[truncated]' : text;
       } catch (e: any) {
-        return `Could not fetch page: ${e.message}`;
+        return `Could not fetch page: ${e?.name === 'TimeoutError' ? 'it took too long to respond' : e.message}`;
       }
     },
   },

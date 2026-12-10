@@ -10,6 +10,7 @@ import { BudgetLedger, memoryStore } from '../src/core/router/budget.ts';
 import { DEFAULT_MODELS } from '../src/core/router/catalog.ts';
 import { Router } from '../src/core/router/router.ts';
 import { projectTools } from '../src/core/tools/agents.ts';
+import { WA_TIMING } from '../src/core/tools/comms.ts';
 import { ALL_TOOLS } from '../src/core/tools/index.ts';
 import type { Host } from '../src/core/tools/types.ts';
 import { baseCtx, ctxFor, fakeHost, mailFake, tmp } from './helpers.ts';
@@ -18,6 +19,7 @@ import type { ChatProvider, ChatRequest, ChatResponse, ProviderId } from '../src
 const usage = { inputTokens: 2000, outputTokens: 500 };
 const mem = () => new MemoryStore({ load: () => [], save: () => {} });
 const tool = (n: string) => ALL_TOOLS.find((t) => t.name === n)!;
+Object.assign(WA_TIMING, { openChatMs: 0, attachMs: 0, retryMs: 0 });
 
 test('memory merges by name, normalises Indian numbers and finds people by first name', () => {
   const m = mem();
@@ -43,6 +45,29 @@ test('WhatsApp: unknown contacts are refused, known ones confirmed then sent', a
   assert.match(calls.confirms[0], /Reached home/);
   assert.equal(calls.opened[0], 'whatsapp://send?phone=919000000002&text=Reached%20home');
   assert.match(out, /Sent to Sam Demo/);
+  // focus through the native helper, then Enter — no WScript AppActivate
+  assert.deepEqual(calls.input, [{ op: 'window', action: 'focus', title: 'WhatsApp' }, { op: 'keys', combo: 'enter' }]);
+  assert.equal(calls.ps.length, 0);
+});
+
+test('WhatsApp: if the window never appears, nothing is pressed and the user is told', async () => {
+  const { host, calls } = fakeHost(tmp());
+  host.input = async (c) => { calls.input.push(c); return "No window matches 'WhatsApp'."; };
+  const out = await tool('send_whatsapp').run({ to: '+91 99999 00000', message: 'hi' }, ctxFor(host));
+  assert.match(out, /press Enter there/);
+  assert.ok(!calls.input.some((c: any) => c.op === 'keys'));
+});
+
+test('media and volume go through the native input helper', async () => {
+  const { host, calls } = fakeHost(tmp());
+  host.input = async (c) => { calls.input.push(c); return c.op === 'volume' ? 'volume=35' : 'ok'; };
+  const ctx = ctxFor(host);
+  assert.equal(await tool('set_volume').run({ level: 35 }, ctx), 'Volume set to 35%.');
+  await tool('media_control').run({ action: 'next', times: 2 }, ctx);
+  await tool('media_control').run({ action: 'play_pause' }, ctx);
+  assert.deepEqual(calls.input, [{ op: 'volume', level: 35 }, { op: 'keys', combo: 'nexttrack' }, { op: 'keys', combo: 'nexttrack' }, { op: 'keys', combo: 'playpause' }]);
+  assert.equal(calls.ps.length, 0);
+  assert.match(tool('power_action').confirmText!({ action: 'shutdown' }), /Save your work/);
 });
 
 test('WhatsApp: a "no" sends nothing', async () => {

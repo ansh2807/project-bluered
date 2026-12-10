@@ -41,6 +41,10 @@ export const visionTools: Tool[] = [
         const fs = await import('node:fs/promises');
         const { resolveUserPath } = await import('./files.ts');
         const p = resolveUserPath(str(a.image_path), ctx.host);
+        const st = await fs.stat(p).catch(() => null);
+        if (!st?.isFile()) return `${p} does not exist.`;
+        if (st.size > 20_000_000) return 'That image is over 20 MB — too large to send to the vision model.';
+        if (!/\.(png|jpe?g|webp|gif|bmp)$/i.test(p)) return 'analyze_diagram needs an image file (png, jpg, webp). For PDFs use ask_documents.';
         const ext = p.split('.').pop()?.toLowerCase();
         img = { mimeType: ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg', base64: (await fs.readFile(p)).toString('base64') };
       } else img = await ctx.host.captureScreen();

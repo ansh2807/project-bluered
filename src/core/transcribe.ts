@@ -1,5 +1,5 @@
 import { TRANSCRIBE } from './router/catalog.ts';
-import type { BudgetLedger } from './router/budget.ts';
+import { costOf, type BudgetLedger } from './router/budget.ts';
 import { classifyHttpError } from './providers/http.ts';
 import { ProviderError, type ProviderId } from './types.ts';
 
@@ -50,7 +50,8 @@ export async function transcribe(
       if (!res.ok) throw new ProviderError('gemini', classifyHttpError(res.status, body), body.slice(0, 200), res.status);
       const j = JSON.parse(body);
       const u = j.usageMetadata ?? {};
-      ledger.record({ provider: 'gemini', model: TRANSCRIBE.gemini.model, category: 'transcribe', inputTokens: u.promptTokenCount ?? 0, outputTokens: u.candidatesTokenCount ?? 0, costUsd: ((u.promptTokenCount ?? 0) * 0.5 + (u.candidatesTokenCount ?? 0) * 1.5) / 1e6 });
+      ledger.record({ provider: 'gemini', model: TRANSCRIBE.gemini.model, category: 'transcribe', inputTokens: u.promptTokenCount ?? 0, outputTokens: u.candidatesTokenCount ?? 0, // Flash-Lite pricing: $0.25 in / $1.50 out per 1M tokens.
+        costUsd: costOf({ inputPrice: 0.25, outputPrice: 1.5 }, { inputTokens: u.promptTokenCount ?? 0, outputTokens: u.candidatesTokenCount ?? 0 }) });
       return (j.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('').trim();
     } catch (e: any) {
       errors.push(`Gemini: ${e.message}`);

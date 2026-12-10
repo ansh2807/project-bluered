@@ -3,8 +3,36 @@ import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveUserPath } from './files.ts';
-import { bool, clamp, num, str, type Tool } from './types.ts';
+import { allowOpen, resolveUserPath } from './files.ts';
+import { badFileName, fsError, isInside, isSecretPath, riskyWriteReason } from './safety.ts';
+import { bool, clamp, num, str, type Host, type Tool } from './types.ts';
+
+/** Confirm a copy/move/rename that touches a risky place; '' means go ahead. */
+async function guardChange(host: Host, verb: string, paths: { from?: string; to?: string }): Promise<string> {
+  const reasons: string[] = [];
+  if (paths.from) {
+    const r = riskyWriteReason(paths.from, host, { outsideHomeIsRisky: false });
+    if (r && verb !== 'Copy') reasons.push(`the source: ${r}`);
+    if (isSecretPath(paths.from, host)) reasons.push(`${paths.from} may contain passwords or keys`);
+  }
+  if (paths.to) {
+    const r = riskyWriteReason(paths.to, host, { outsideHomeIsRisky: false });
+    if (r) reasons.push(`the destination: ${r}`);
+  }
+  if (!reasons.length) return '';
+  return (await host.confirm(`${verb}${paths.from ? ` ${paths.from}` : ''}${paths.to ? ` → ${paths.to}` : ''}?\n\nCareful: ${reasons.join('; ')}.`)) ? '' : 'The user declined.';
+}
+
+/** Never delete or move these wholesale. */
+function protectedRoot(p: string, host: Host): string {
+  const n = path.normalize(p);
+  if (path.parse(n).root === n) return 'a whole drive';
+  if (path.relative(host.homeDir, n) === '') return 'your whole user folder';
+  if (path.relative(host.workDir, n) === '') return 'BlueRed\'s own folder';
+  if (/^[a-z]:\\(windows|program files|program files \(x86\)|programdata)(\\[^\\]*)?$/i.test(n)) return 'a Windows system folder';
+  if (isInside(host.homeDir, n)) return 'a folder that contains your user folder';
+  return '';
+}
 
 /** Undo log for copy / move / rename (kept in memory for this session). */
 const history: { op: 'move' | 'copy' | 'rename'; from: string; to: string; at: number }[] = [];
@@ -50,13 +78,17 @@ const SENSITIVE = /\b(otp|password|passcode|pin)\b|^\d{4,8}$|^\d{12,19}$|-----BE
 export const fileTools2: Tool[] = [
   {
     name: 'copy_file',
-    description: 'Copy a file or folder to another folder or path.',
-    parameters: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' } }, required: ['from', 'to'] },
+    description: 'Copy a file or folder into another folder (or to a new path). Never overwrites: a "(2)" suffix is added if the name is taken.',
+    parameters: { type: 'object', properties: { from: { type: 'string', description: 'File or folder to copy' }, to: { type: 'string', description: 'Destination folder or full new path' } }, required: ['from', 'to'] },
     async run(a, { host }) {
       const from = resolveUserPath(str(a.from), host);
+      if (!(await exists(from))) return `${from} does not exist. Use search_files to find it.`;
       let to = resolveUserPath(str(a.to), host);
       if ((await fs.stat(to).catch(() => null))?.isDirectory()) to = path.join(to, path.basename(from));
+      if (isInside(to, from)) return 'Cannot copy a folder into itself.';
       to = await uniqueTarget(to);
+      const no = await guardChange(host, 'Copy', { from, to });
+      if (no) return no;
       await fs.mkdir(path.dirname(to), { recursive: true });
       await fs.cp(from, to, { recursive: true });
       history.push({ op: 'copy', from, to, at: Date.now() });
@@ -65,40 +97,66 @@ export const fileTools2: Tool[] = [
   },
   {
     name: 'move_file',
-    description: 'Move a file or folder. Can be undone with undo_file_operation.',
-    parameters: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' } }, required: ['from', 'to'] },
+    description: 'Move a file or folder into another folder (or to a new path). Never overwrites. Can be undone with undo_file_operation.',
+    parameters: { type: 'object', properties: { from: { type: 'string', description: 'File or folder to move' }, to: { type: 'string', description: 'Destination folder or full new path' } }, required: ['from', 'to'] },
     async run(a, { host }) {
       const from = resolveUserPath(str(a.from), host);
+      if (!(await exists(from))) return `${from} does not exist. Use search_files to find it.`;
+      const prot = protectedRoot(from, host);
+      if (prot) return `Refused: that is ${prot}.`;
       let to = resolveUserPath(str(a.to), host);
       if ((await fs.stat(to).catch(() => null))?.isDirectory()) to = path.join(to, path.basename(from));
+      if (isInside(to, from)) return 'Cannot move a folder into itself.';
       to = await uniqueTarget(to);
+      const no = await guardChange(host, 'Move', { from, to });
+      if (no) return no;
       await fs.mkdir(path.dirname(to), { recursive: true });
-      try { await fs.rename(from, to); } catch { await fs.cp(from, to, { recursive: true }); await fs.rm(from, { recursive: true }); }
+      try {
+        await fs.rename(from, to);
+      } catch (e: any) {
+        // Only a cross-drive move needs copy + delete; anything else (in use, denied) is a real error.
+        if (e?.code !== 'EXDEV') return `Could not move: ${fsError(e, from)}`;
+        await fs.cp(from, to, { recursive: true });
+        await fs.rm(from, { recursive: true });
+      }
       history.push({ op: 'move', from, to, at: Date.now() });
       return `Moved to ${to}`;
     },
   },
   {
     name: 'rename_file',
-    description: 'Rename a file or folder (new name only, same folder).',
-    parameters: { type: 'object', properties: { path: { type: 'string' }, new_name: { type: 'string' } }, required: ['path', 'new_name'] },
+    description: 'Rename a file or folder in place. new_name is just the name (keep the extension, e.g. "Invoice March.pdf").',
+    parameters: { type: 'object', properties: { path: { type: 'string', description: 'The file or folder to rename' }, new_name: { type: 'string', description: 'New name only, no folder' } }, required: ['path', 'new_name'] },
     async run(a, { host }) {
       const from = resolveUserPath(str(a.path), host);
-      const to = await uniqueTarget(path.join(path.dirname(from), path.basename(str(a.new_name))));
-      await fs.rename(from, to);
+      if (!(await exists(from))) return `${from} does not exist. Use search_files to find it.`;
+      const prot = protectedRoot(from, host);
+      if (prot) return `Refused: that is ${prot}.`;
+      const name = path.basename(str(a.new_name).trim());
+      const bad = badFileName(name);
+      if (bad) return bad;
+      if (name === path.basename(from)) return 'That is already its name.';
+      // A case-only change ("report.pdf" → "Report.pdf") is the same file on Windows: don't add " (2)".
+      const target = path.join(path.dirname(from), name);
+      const to = target.toLowerCase() === from.toLowerCase() ? target : await uniqueTarget(target);
+      const no = await guardChange(host, 'Rename', { from, to });
+      if (no) return no;
+      try { await fs.rename(from, to); } catch (e: any) { return `Could not rename: ${fsError(e, from)}`; }
       history.push({ op: 'rename', from, to, at: Date.now() });
       return `Renamed to ${path.basename(to)}`;
     },
   },
   {
     name: 'delete_file',
-    description: 'Send a file or folder to the Recycle Bin (recoverable). The user confirms.',
-    parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    description: 'Send a file or folder to the Recycle Bin (recoverable). The user confirms. Never deletes drives, the user folder or system folders.',
+    parameters: { type: 'object', properties: { path: { type: 'string', description: 'Exact file or folder path (find it with search_files first)' } }, required: ['path'] },
     dangerous: true,
     confirmText: (a) => `Move this to the Recycle Bin?\n${a.path}`,
     async run(a, { host }) {
       const p = resolveUserPath(str(a.path), host);
-      await fs.access(p);
+      if (!(await exists(p))) return `${p} does not exist — nothing was deleted.`;
+      const prot = protectedRoot(p, host);
+      if (prot) return `Refused: that is ${prot}. Delete individual files instead.`;
       if (!host.trash) return 'Recycle Bin is not available here.';
       await host.trash(p);
       return `Moved ${path.basename(p)} to the Recycle Bin.`;
@@ -122,7 +180,8 @@ export const fileTools2: Tool[] = [
     parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
     async run(a, { host }) {
       const p = resolveUserPath(str(a.path), host);
-      const st = await fs.stat(p);
+      const st = await fs.stat(p).catch((e) => e as Error);
+      if (st instanceof Error) return fsError(st, p);
       let size = st.size, count = 1;
       if (st.isDirectory()) { size = 0; count = 0; await walkFiles(p, (_f, s) => { size += s; count++; }); }
       return `${p}\n${st.isDirectory() ? `Folder with ${count} files` : 'File'} · ${kb(size)}\nCreated ${st.birthtime.toLocaleString('en-IN')} · Modified ${st.mtime.toLocaleString('en-IN')}`;
@@ -172,19 +231,23 @@ export const fileTools2: Tool[] = [
     description: 'Find the best-matching file by loose words ("last month invoice pdf") and open it.',
     parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
     async run(a, ctx) {
-      const res = await ctx.callTool('search_files', { query: str(a.query) });
-      const first = res.split('\n')[0]?.replace(/\s+\(.*\)$/, '').trim();
-      if (!first || res.startsWith('No files')) {
-        // retry with fewer words
-        const words = str(a.query).split(/\s+/).filter((w) => w.length > 2).slice(0, 2).join(' ');
-        const r2 = words ? await ctx.callTool('search_files', { query: words }) : '';
-        const f2 = r2.split('\n')[0]?.replace(/\s+\(.*\)$/, '').trim();
-        if (!f2 || r2.startsWith('No files')) return `Nothing matches "${a.query}".`;
-        await ctx.host.openPath(f2);
-        return `Opened ${f2}`;
+      // search_files lines look like "<path>  (<date>, <size>)"; paths may themselves contain "(2)".
+      const firstPath = (res: string) => {
+        if (!res || /^(No files|Give me|Tool error|Unknown tool)/.test(res)) return '';
+        const line = res.split('\n')[0] ?? '';
+        const cut = line.lastIndexOf('  (');
+        return (cut > 0 ? line.slice(0, cut) : line).trim();
+      };
+      let file = firstPath(await ctx.callTool('search_files', { query: str(a.query) }));
+      if (!file) {
+        // retry with the two most specific words
+        const words = str(a.query).split(/\s+/).filter((w) => w.length > 2).sort((x, y) => y.length - x.length).slice(0, 2).join(' ');
+        if (words && words !== str(a.query).trim()) file = firstPath(await ctx.callTool('search_files', { query: words }));
       }
-      await ctx.host.openPath(first);
-      return `Opened ${first}`;
+      if (!file) return `Nothing matches "${a.query}". Try different words or give the folder.`;
+      if (!(await allowOpen(file, ctx.host))) return `Found ${file} but the user declined to open it.`;
+      const err = await ctx.host.openPath(file);
+      return err ? `Found ${file} but could not open it: ${err}` : `Opened ${file}`;
     },
   },
   {
@@ -254,6 +317,8 @@ export const fileTools2: Tool[] = [
         return { f, next };
       }).filter((p) => p.next !== p.f);
       if (!plan.length) return 'Nothing would change.';
+      const invalid = plan.map((p) => badFileName(p.next)).find(Boolean);
+      if (invalid) return invalid;
       if (!(await host.confirm(`Rename ${plan.length} files?\n\n${plan.slice(0, 8).map((p) => `${p.f} → ${p.next}`).join('\n')}${plan.length > 8 ? `\n… and ${plan.length - 8} more` : ''}`))) return 'Cancelled.';
       for (const p of plan) {
         const to = await uniqueTarget(path.join(root, p.next));

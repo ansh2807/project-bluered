@@ -19,8 +19,21 @@ export interface GuardianState {
 
 export interface GuardianPersistence { load(): GuardianState | null; save(s: GuardianState): void }
 
-/** Tools a guest may never use. */
-export const GUEST_BLOCKED = new Set([
+/**
+ * Tools a guest may use: harmless lookups, maths, media and the HUD. Guest mode is an
+ * ALLOWLIST — anything not named here (including learned skills, plugins and any tool
+ * added later) is blocked, so a new feature can never silently leak to guests.
+ */
+export const GUEST_ALLOWED = new Set([
+  'get_datetime', 'get_weather', 'search_ticker', 'get_stock_quote', 'get_price_history', 'web_search', 'fetch_webpage', 'open_url',
+  'media_control', 'set_volume', 'set_brightness', 'system_status', 'hardware_info', 'network_info', 'open_app', 'browser_action', 'mouse_scroll',
+  'calculate', 'convert_units', 'convert_currency', 'translate_text', 'start_timer', 'list_timers', 'cancel_timer', 'stopwatch',
+  'explain_with_whiteboard', 'draw_on_whiteboard', 'clear_whiteboard', 'close_whiteboard', 'get_persona', 'recording_status', 'check_for_updates',
+  'move_hud', 'list_known_people',
+]);
+
+/** Tools a guest may never use (explicit list, kept for documentation and the UI; see GUEST_ALLOWED). */
+const GUEST_BLOCKED_NAMES = [
   'write_text_file', 'power_action', 'send_whatsapp', 'whatsapp_send_file', 'read_whatsapp_chats', 'send_email', 'reply_email', 'check_email', 'read_email',
   'remember', 'recall', 'forget', 'start_coding_project', 'start_research', 'delegate_parallel', 'clipboard_read', 'clipboard_history', 'copy_from_clipboard_history',
   'delete_file', 'move_file', 'rename_file', 'copy_file', 'batch_rename', 'sort_folder_by_type', 'clean_temp_files', 'undo_file_operation', 'unzip_archive', 'zip_folder',
@@ -28,7 +41,22 @@ export const GUEST_BLOCKED = new Set([
   'run_plugin', 'introduce_person', 'forget_person', 'enroll_voiceprint', 'arm_voice_guardian', 'forget_voiceprint', 'upload_to_youtube', 'scan_expense_mails',
   'total_spending', 'list_transactions', 'top_merchants', 'spending_by_category', 'send_to_phone', 'ring_phone', 'set_wallpaper', 'add_task', 'complete_task', 'delete_task',
   'start_screen_recording', 'look_through_camera', 'who_is_this', 'install_update',
-]);
+  // previously open to guests — personal data or changes to the owner's PC
+  'read_text_file', 'list_folder', 'search_files', 'open_path', 'fuzzy_find_and_open', 'file_info', 'folder_size', 'find_duplicates', 'reveal_in_explorer',
+  'list_contacts', 'add_contact', 'clear_junk_folder', 'whatsapp_call', 'list_tasks', 'list_scheduled', 'list_reminders', 'cancel_scheduled', 'set_reminder',
+  'delete_macro', 'edit_macro_step', 'import_macro', 'export_macro', 'delete_skill', 'rollback_skill', 'inspect_skill', 'cancel_job', 'list_jobs',
+  'switch_persona', 'set_autostart', 'set_home_city', 'who_spoke_recently', 'look_at_screen', 'read_screen_text', 'watch_screen', 'analyze_diagram',
+  'excel_read', 'excel_add_row', 'excel_set_cell', 'index_folder', 'ask_documents', 'daily_briefing', 'youtube_channel_stats', 'youtube_recent_uploads',
+  'take_note', 'read_notes', 'delete_note', 'set_radio', 'open_settings_page', 'snap_window', 'window_action', 'list_windows', 'take_screenshot', 'click_on_screen',
+];
+
+class GuestBlockList extends Set<string> {
+  /** Blocked = explicitly listed, or simply not on the guest allowlist. */
+  override has(name: string): boolean { return super.has(name) || !GUEST_ALLOWED.has(name); }
+}
+
+export const GUEST_BLOCKED: ReadonlySet<string> = new GuestBlockList(GUEST_BLOCKED_NAMES);
+export const isGuestAllowed = (name: string) => !GUEST_BLOCKED.has(name);
 
 export function cosine(a: number[], b: number[]): number {
   if (a.length !== b.length || !a.length) return 0;
