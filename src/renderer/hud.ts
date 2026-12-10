@@ -435,7 +435,12 @@ api.onReminder((r: any) => {
 // ── speech in: record until silence, then transcribe ─────────
 let recorder: MediaRecorder | null = null;
 async function startListening() {
-  if (recorder || busy) return;
+  if (recorder || busy || !settings) return;
+  if (!settings.providers.openai.hasKey && !settings.providers.gemini.hasKey) {
+    toast('Voice input needs an OpenAI or Gemini key in Settings. You can also type your request.', 'warn', 6000);
+    input.focus();
+    return;
+  }
   speechSynthesis.cancel();
   wake.pause(true);
   const mic = $('btnMic');

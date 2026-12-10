@@ -166,7 +166,7 @@ npm install
 npm start
 ```
 
-On first launch, paste at least one key. More keys give the router more options.
+On first launch, add a provider API key in Settings. Any supported provider works for typed commands. For microphone input, add an OpenAI or Gemini key so BlueRed can transcribe the recording. Wake-word detection runs on your PC.
 
 | Provider | Key |
 |---|---|
@@ -175,6 +175,10 @@ On first launch, paste at least one key. More keys give the router more options.
 | Google (Gemini) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
 
 > **Private by design.** The wake word runs on your PC. Keys and passwords are encrypted with Windows secure storage and only ever sent to their own service. Messages, emails, power actions and file overwrites always wait for your approval.
+
+**Try a command and report what happened**
+
+Type `Chrome khol do` or `क्रोम खोल दो` in the HUD. The expected task category is **quick action**. With voice transcription configured, repeat the same words using the microphone. Check the transcript, the task category, and whether Chrome opened. If typing and speaking produce different results, include both in a [voice command report](https://github.com/ansh2807/project-bluered/issues/new?template=voice-command.md). Use a harmless example and omit keys, personal messages, and contact details.
 
 **Optional extras**
 
