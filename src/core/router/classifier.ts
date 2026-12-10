@@ -23,6 +23,8 @@ export interface Classification {
 
 type Rule = [RegExp, number];
 
+const HINGLISH_ACTION = /\b(khol(o|\s*do|na)|band kar(o|\s*do)|chala(o|do)|baja(o|do)|gaana|awaaz|aawaz|volume (badha|kam)|yaad dila(na|o|\s*dena)|alarm laga(o|do)|timer laga(o|do)|screenshot (lo|le lo)|kitne baje|time kya hai)\b/i;
+
 /**
  * Weighted keyword rules. English + Hinglish (romanised Hindi) + Devanagari.
  * Devanagari patterns avoid \b because JS word boundaries only understand ASCII letters.
@@ -73,8 +75,8 @@ const RULES: Record<Exclude<TaskCategory, 'long_context' | 'chat'>, Rule[]> = {
   quick_action: [
     [/\b(open|launch|start|close|quit|play|pause|resume|skip|next song|previous|volume|mute|unmute|brightness|remind( me)?|reminder|alarm|timer|lock|shutdown|shut down|restart|reboot|sleep|copy|paste|clipboard|screenshot|find (my|the) file|search for|google|youtube|what time|date today|battery|wifi|bluetooth|turn (on|off)|set (a|an|the)? ?(timer|alarm|reminder))\b/i, 2.5],
     [/\b(send (a |an )?(whatsapp|message|text|sms|email|mail)|whatsapp|read my (email|mail|messages)|check my (email|mail|inbox|calendar|messages)|call (mom|dad|my \w+))\b/i, 3],
-    [/\b(khol(o|do|na)|band kar(o|do)|chala(o|do)|baja(o|do)|gaana|awaaz|aawaz|volume (badha|kam)|yaad dila(na|o|dena)|alarm laga(o|do)|timer laga(o|do)|screenshot (lo|le lo)|kitne baje|time kya hai)\b/i, 3],
-    [/खोलो|बंद करो|चलाओ|बजाओ|आवाज़|आवाज|याद दिला|अलार्म|कितने बजे/, 3],
+    [HINGLISH_ACTION, 3],
+    [/खोल(?:ो|\s+दो)|बंद कर(?:ो|\s+दो)|चलाओ|बजाओ|आवाज़|आवाज|याद दिला|अलार्म|कितने बजे/, 3],
   ],
 };
 
@@ -102,6 +104,7 @@ const AMBIGUOUS = new Set(['do', 'ko', 'ka', 'ki', 'ke', 'se', 'lo', 'tha', 'kar
 
 export function detectLanguage(text: string): Language {
   if (/[ऀ-ॿ]/.test(text)) return 'hi';
+  if (HINGLISH_ACTION.test(text)) return 'hinglish';
   const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
   const hits = new Set(words.filter((w) => HINGLISH_WORDS.has(w)));
   const strong = [...hits].filter((w) => !AMBIGUOUS.has(w)).length;
