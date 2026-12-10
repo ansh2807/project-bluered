@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="460" viewBox="0 0 1280 460" role="img" aria-label="BlueRed capabilities: wake word, three AI brains, budget guard, research agent, coding agent, WhatsApp and email, screen vision, memory.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="636" viewBox="0 0 1280 636" role="img" aria-label="BlueRed capabilities: offline wake word, smart router, Hindi and Hinglish, streaming replies, budget guard, background agents, screen vision, WhatsApp and email, phone calls and SMS, everyday tools, auto-updates and tray, security hardening.">
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#080a13"/><stop offset="1" stop-color="#0e1120"/></linearGradient>
   <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
@@ -17,95 +17,140 @@
   .d1 { animation: w 1.2s infinite; } .d2 { animation: w 1.2s .2s infinite; } .d3 { animation: w 1.2s .4s infinite; }
   .check { stroke-dasharray: 20; animation: draw 2.4s ease-in-out infinite; }
   @keyframes draw { 0% { stroke-dashoffset: 20; } 40%,100% { stroke-dashoffset: 0; } }
+  .s1, .s2, .s3 { stroke-dasharray: 40; stroke-dashoffset: 40; animation: type 2.4s linear infinite; }
+  .s2 { animation-delay: .4s; } .s3 { animation-delay: .8s; }
+  @keyframes type { 0% { stroke-dashoffset: 40; } 30%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  .blink { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .rot { animation: rot 4s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
 </style>
-<rect width="1280" height="460" rx="22" fill="url(#bg)"/>
-<rect x="0.5" y="0.5" width="1279" height="459" rx="22" fill="none" stroke="#fff" stroke-opacity="0.07"/>
+<rect width="1280" height="636" rx="22" fill="url(#bg)"/>
+<rect x="0.5" y="0.5" width="1279" height="635" rx="22" fill="none" stroke="#fff" stroke-opacity="0.07"/>
 <g transform="translate(40 40)">
-<rect width="285" height="180" rx="18" fill="#60a5fa" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0.6;0.32;0.32;0;0;0.6" keyTimes="0;0.02;0.1250;0.1550;0.97;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
-<rect width="285" height="180" rx="18" fill="none" stroke="#60a5fa" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0.6;1;1;0;0;0.6" keyTimes="0;0.02;0.1250;0.1550;0.97;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<circle cx="52" cy="54" r="30" fill="#60a5fa" fill-opacity="0.12"/>
-<g class="ic" transform="translate(52 54)" stroke="#60a5fa" fill="#60a5fa"><rect x="-7" y="-14" width="14" height="22" rx="7"/><path d="M-13 0a13 13 0 0 0 26 0M0 13v6"/><path d="M19 -8a16 16 0 0 1 0 16" class="w1"/><path d="M25 -13a24 24 0 0 1 0 26" class="w2"/></g>
-<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Wake word</text>
-<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">“Hey BlueRed” runs fully offline.</text>
-<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">Nothing leaves your PC until you ask.</text>
-<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">01</text>
+<rect width="285" height="172" rx="18" fill="#60a5fa" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0.6;0.32;0.32;0;0;0.6" keyTimes="0;0.02;0.0833;0.1083;0.9700;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#60a5fa" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0.6;1;1;0;0;0.6" keyTimes="0;0.02;0.0833;0.1083;0.9700;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#60a5fa" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#60a5fa" fill="#60a5fa"><rect x="-7" y="-14" width="14" height="22" rx="7"/><path d="M-13 0a13 13 0 0 0 26 0M0 13v6"/><path d="M19 -8a16 16 0 0 1 0 16" class="w1"/><path d="M25 -13a24 24 0 0 1 0 26" class="w2"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Wake word</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">“Hey BlueRed” runs fully offline.</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">Nothing leaves your PC until you ask.</text>
 </g>
 <g transform="translate(345 40)">
-<rect width="285" height="180" rx="18" fill="#a78bfa" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.1249;0.1450;0.2500;0.2800;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
-<rect width="285" height="180" rx="18" fill="none" stroke="#a78bfa" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1249;0.1450;0.2500;0.2800;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<circle cx="52" cy="54" r="30" fill="#a78bfa" fill-opacity="0.12"/>
-<g class="ic" transform="translate(52 54)" stroke="#a78bfa" fill="#a78bfa"><circle cx="-12" cy="4" r="8"/><circle cx="12" cy="4" r="8"/><circle cx="0" cy="-12" r="8"/><circle cx="0" cy="-1" r="2.5" class="fill pulse"/></g>
-<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Three brains</text>
-<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">GPT, Gemini and Claude —</text>
-<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">the best one is picked for every task.</text>
-<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">02</text>
+<rect width="285" height="172" rx="18" fill="#a78bfa" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.0832;0.1033;0.1667;0.1917;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#a78bfa" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.0832;0.1033;0.1667;0.1917;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#a78bfa" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#a78bfa" fill="#a78bfa"><circle cx="-12" cy="4" r="8"/><circle cx="12" cy="4" r="8"/><circle cx="0" cy="-12" r="8"/><circle cx="0" cy="-1" r="2.5" class="fill pulse"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Smart router</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">GPT, Gemini or Claude per task,</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">by skill, cost and speed. Says why.</text>
 </g>
 <g transform="translate(650 40)">
-<rect width="285" height="180" rx="18" fill="#34d399" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.2499;0.2700;0.3750;0.4050;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
-<rect width="285" height="180" rx="18" fill="none" stroke="#34d399" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2499;0.2700;0.3750;0.4050;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<circle cx="52" cy="54" r="30" fill="#34d399" fill-opacity="0.12"/>
-<g class="ic" transform="translate(52 54)" stroke="#34d399" fill="#34d399"><path d="M-18 8a18 18 0 0 1 36 0"/><path d="M0 8L10 -6" class="needle"/><circle cx="0" cy="8" r="2.5" class="fill"/></g>
-<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Budget guard</text>
-<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">Monthly caps per provider; traffic</text>
-<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">shifts away when one runs low.</text>
-<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">03</text>
+<rect width="285" height="172" rx="18" fill="#fbbf24" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.1666;0.1867;0.2500;0.2750;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#fbbf24" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1666;0.1867;0.2500;0.2750;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#fbbf24" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#fbbf24" fill="#fbbf24"><path d="M-20 -16h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-12l-7 6v-6h-3a4 4 0 0 1-4-4v-10a4 4 0 0 1 4-4z"/><path d="M-13 -1l4 -10 4 10M-11.5 -4.5h5"/><path d="M8 4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-2v5l-6 -5h-2" class="w1"/><path d="M8 12h8" class="w2"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Hindi &amp; Hinglish</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">“chrome kholo”, “short mein batao”</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">— understood just like English.</text>
+<g transform="translate(261 24)"><rect x="-64" y="0" width="64" height="22" rx="11" fill="#fbbf24" fill-opacity="0.14" stroke="#fbbf24" stroke-opacity="0.6"/><text class="t" x="-32" y="15.5" fill="#fbbf24" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="0.5">NEW · v3</text></g>
 </g>
 <g transform="translate(955 40)">
-<rect width="285" height="180" rx="18" fill="#f472b6" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.3749;0.3950;0.5000;0.5300;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
-<rect width="285" height="180" rx="18" fill="none" stroke="#f472b6" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.3749;0.3950;0.5000;0.5300;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<circle cx="52" cy="54" r="30" fill="#f472b6" fill-opacity="0.12"/>
-<g class="ic" transform="translate(52 54)" stroke="#f472b6" fill="#f472b6"><path d="M-14 -16h18l8 8v24h-26z"/><path d="M-8 -4h14M-8 2h14M-8 8h8"/><circle cx="10" cy="10" r="7" class="lens"/><path d="M15 15l6 6" class="lens"/></g>
-<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Research agent</text>
-<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">Searches, reads and writes a cited</text>
-<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">HTML report while you keep working.</text>
-<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">04</text>
+<rect width="285" height="172" rx="18" fill="#2dd4bf" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.2499;0.2700;0.3333;0.3583;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#2dd4bf" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2499;0.2700;0.3333;0.3583;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#2dd4bf" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#2dd4bf" fill="#2dd4bf"><path d="M-18 -12h30" class="s1"/><path d="M-18 -2h36" class="s2"/><path d="M-18 8h22" class="s3"/><rect x="6" y="2" width="3" height="12" rx="1" class="fill blink"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Streaming replies</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">Answers appear word by word; if a</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">model fails, the next one picks up.</text>
+<g transform="translate(261 24)"><rect x="-64" y="0" width="64" height="22" rx="11" fill="#2dd4bf" fill-opacity="0.14" stroke="#2dd4bf" stroke-opacity="0.6"/><text class="t" x="-32" y="15.5" fill="#2dd4bf" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="0.5">NEW · v3</text></g>
 </g>
-<g transform="translate(40 240)">
-<rect width="285" height="180" rx="18" fill="#f97316" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.4999;0.5200;0.6250;0.6550;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
-<rect width="285" height="180" rx="18" fill="none" stroke="#f97316" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4999;0.5200;0.6250;0.6550;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<circle cx="52" cy="54" r="30" fill="#f97316" fill-opacity="0.12"/>
-<g class="ic" transform="translate(52 54)" stroke="#f97316" fill="#f97316"><path d="M-10 -10l-10 10 10 10M10 -10l10 10-10 10"/><path d="M4 -14l-8 28" class="pulse"/></g>
-<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Coding agent</text>
-<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">Writes the code, installs packages,</text>
-<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">runs it and fixes it on its own.</text>
-<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">05</text>
+<g transform="translate(40 232)">
+<rect width="285" height="172" rx="18" fill="#34d399" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.3332;0.3533;0.4167;0.4417;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#34d399" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.3332;0.3533;0.4167;0.4417;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#34d399" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#34d399" fill="#34d399"><path d="M-18 8a18 18 0 0 1 36 0"/><path d="M0 8L10 -6" class="needle"/><circle cx="0" cy="8" r="2.5" class="fill"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Budget guard</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">Monthly caps per provider; prompt</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">caching cuts the cost of repeats.</text>
 </g>
-<g transform="translate(345 240)">
-<rect width="285" height="180" rx="18" fill="#22c55e" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.6249;0.6450;0.7500;0.7800;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
-<rect width="285" height="180" rx="18" fill="none" stroke="#22c55e" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.6249;0.6450;0.7500;0.7800;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<circle cx="52" cy="54" r="30" fill="#22c55e" fill-opacity="0.12"/>
-<g class="ic" transform="translate(52 54)" stroke="#22c55e" fill="#22c55e"><path d="M-18 -12h36v20h-22l-8 7v-7h-6z"/><circle cx="-8" cy="-2" r="1.8" class="fill d1"/><circle cx="0" cy="-2" r="1.8" class="fill d2"/><circle cx="8" cy="-2" r="1.8" class="fill d3"/></g>
-<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">WhatsApp &amp; email</text>
-<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">Reads, drafts and sends —</text>
-<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">always after you approve.</text>
-<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">06</text>
+<g transform="translate(345 232)">
+<rect width="285" height="172" rx="18" fill="#f472b6" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.4166;0.4367;0.5000;0.5250;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#f472b6" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4166;0.4367;0.5000;0.5250;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#f472b6" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#f472b6" fill="#f472b6"><path d="M-14 -16h18l8 8v24h-26z"/><path d="M-8 -4h14M-8 2h14M-8 8h8"/><circle cx="10" cy="10" r="7" class="lens"/><path d="M15 15l6 6" class="lens"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Background agents</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">Research → cited report. Coding →</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">working project. You keep talking.</text>
 </g>
-<g transform="translate(650 240)">
-<rect width="285" height="180" rx="18" fill="#38bdf8" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.7499;0.7700;0.8750;0.9050;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
-<rect width="285" height="180" rx="18" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.7499;0.7700;0.8750;0.9050;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<circle cx="52" cy="54" r="30" fill="#38bdf8" fill-opacity="0.12"/>
-<g class="ic" transform="translate(52 54)" stroke="#38bdf8" fill="#38bdf8"><rect x="-20" y="-15" width="40" height="26" rx="3"/><path d="M-6 17h12"/><path d="M-11 -2q11 -10 22 0q-11 10 -22 0z"/><circle cx="0" cy="-2" r="3" class="fill pulse"/></g>
-<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Sees your screen</text>
-<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">“What's on my screen?” goes to</text>
-<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">the best vision model.</text>
-<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">07</text>
+<g transform="translate(650 232)">
+<rect width="285" height="172" rx="18" fill="#38bdf8" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.4999;0.5200;0.5833;0.6083;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4999;0.5200;0.5833;0.6083;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#38bdf8" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#38bdf8" fill="#38bdf8"><rect x="-20" y="-15" width="40" height="26" rx="3"/><path d="M-6 17h12"/><path d="M-11 -2q11 -10 22 0q-11 10 -22 0z"/><circle cx="0" cy="-2" r="3" class="fill pulse"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Sees your screen</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">“What’s on my screen?” goes to</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">the best vision model.</text>
 </g>
-<g transform="translate(955 240)">
-<rect width="285" height="180" rx="18" fill="#f87171" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.8749;0.8950;1.0000;1.0000;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<rect width="285" height="180" rx="18" fill="#10142a" stroke="#1d2440"/>
-<rect width="285" height="180" rx="18" fill="none" stroke="#f87171" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.8749;0.8950;1.0000;1.0000;1" dur="8.0s" repeatCount="indefinite"/></rect>
-<circle cx="52" cy="54" r="30" fill="#f87171" fill-opacity="0.12"/>
-<g class="ic" transform="translate(52 54)" stroke="#f87171" fill="#f87171"><path d="M-11 -16h22v32l-11 -8-11 8z"/><path d="M-5 -6l4 4 7 -8" class="check"/></g>
-<text class="t" x="24" y="118" fill="#f1f5f9" font-size="19" font-weight="700">Memory</text>
-<text class="t" x="24" y="142" fill="#8b94a8" font-size="13.5">People, numbers, preferences —</text>
-<text class="t" x="24" y="161" fill="#8b94a8" font-size="13.5">remembered across every chat.</text>
-<text class="t" x="263" y="40" fill="#2a3352" font-size="15" font-weight="700" text-anchor="end">08</text>
+<g transform="translate(955 232)">
+<rect width="285" height="172" rx="18" fill="#22c55e" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.5832;0.6033;0.6667;0.6917;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#22c55e" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5832;0.6033;0.6667;0.6917;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#22c55e" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#22c55e" fill="#22c55e"><path d="M-18 -12h36v20h-22l-8 7v-7h-6z"/><circle cx="-8" cy="-2" r="1.8" class="fill d1"/><circle cx="0" cy="-2" r="1.8" class="fill d2"/><circle cx="8" cy="-2" r="1.8" class="fill d3"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">WhatsApp &amp; email</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">Reads, drafts and sends —</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">always after you approve.</text>
+</g>
+<g transform="translate(40 424)">
+<rect width="285" height="172" rx="18" fill="#f97316" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.6666;0.6867;0.7500;0.7750;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#f97316" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.6666;0.6867;0.7500;0.7750;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#f97316" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#f97316" fill="#f97316"><rect x="-10" y="-18" width="20" height="34" rx="4"/><path d="M-3 11h6"/><path d="M15 -8a12 12 0 0 1 0 14" class="w1"/><path d="M20 -13a19 19 0 0 1 0 24" class="w2"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Phone calls &amp; SMS</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">Calls, SMS, flashlight, battery —</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">share from any Android app to PC.</text>
+<g transform="translate(261 24)"><rect x="-64" y="0" width="64" height="22" rx="11" fill="#f97316" fill-opacity="0.14" stroke="#f97316" stroke-opacity="0.6"/><text class="t" x="-32" y="15.5" fill="#f97316" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="0.5">NEW · v3</text></g>
+</g>
+<g transform="translate(345 424)">
+<rect width="285" height="172" rx="18" fill="#c084fc" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.7499;0.7700;0.8333;0.8583;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#c084fc" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.7499;0.7700;0.8333;0.8583;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#c084fc" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#c084fc" fill="#c084fc"><rect x="-17" y="-17" width="14" height="14" rx="3"/><rect x="3" y="-17" width="14" height="14" rx="3" class="d1"/><rect x="-17" y="3" width="14" height="14" rx="3" class="d3"/><rect x="3" y="3" width="14" height="14" rx="3" class="d2"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Everyday tools</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">Calculator, conversions, timers,</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">notes, translate, Wi-Fi and more.</text>
+<g transform="translate(261 24)"><rect x="-64" y="0" width="64" height="22" rx="11" fill="#c084fc" fill-opacity="0.14" stroke="#c084fc" stroke-opacity="0.6"/><text class="t" x="-32" y="15.5" fill="#c084fc" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="0.5">NEW · v3</text></g>
+</g>
+<g transform="translate(650 424)">
+<rect width="285" height="172" rx="18" fill="#818cf8" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0;0" keyTimes="0;0.8332;0.8533;0.9167;0.9417;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#818cf8" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.8332;0.8533;0.9167;0.9417;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#818cf8" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#818cf8" fill="#818cf8"><g class="rot"><path d="M-16 -4a16 16 0 0 1 28 -6"/><path d="M14 -16v7h-7"/><path d="M16 4a16 16 0 0 1 -28 6"/><path d="M-14 16v-7h7"/></g><path d="M0 -6v10M-4 0l4 4 4 -4" class="pulse"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Auto-updates &amp; tray</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">Checksum-verified updates from</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">GitHub, installed when you say so.</text>
+<g transform="translate(261 24)"><rect x="-64" y="0" width="64" height="22" rx="11" fill="#818cf8" fill-opacity="0.14" stroke="#818cf8" stroke-opacity="0.6"/><text class="t" x="-32" y="15.5" fill="#818cf8" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="0.5">NEW · v3</text></g>
+</g>
+<g transform="translate(955 424)">
+<rect width="285" height="172" rx="18" fill="#f87171" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;0.32;0.32;0" keyTimes="0;0.9166;0.9367;0.9750;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect width="285" height="172" rx="18" fill="#10142a" stroke="#1d2440"/>
+<rect width="285" height="172" rx="18" fill="none" stroke="#f87171" stroke-width="1.8" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.9166;0.9367;0.9750;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle cx="52" cy="52" r="30" fill="#f87171" fill-opacity="0.12"/>
+<g class="ic" transform="translate(52 52)" stroke="#f87171" fill="#f87171"><path d="M0 -19l16 6v9c0 10-7 17-16 21c-9 -4-16 -11-16 -21v-9z"/><path d="M-6 0l4 4 8 -8" class="check"/></g>
+<text class="t" x="24" y="114" fill="#f1f5f9" font-size="19" font-weight="700">Hardened</text>
+<text class="t" x="24" y="138" fill="#8b94a8" font-size="13.5">Sandboxed skills, guest mode,</text>
+<text class="t" x="24" y="157" fill="#8b94a8" font-size="13.5">PIN limits, encrypted keys.</text>
+<g transform="translate(261 24)"><rect x="-64" y="0" width="64" height="22" rx="11" fill="#f87171" fill-opacity="0.14" stroke="#f87171" stroke-opacity="0.6"/><text class="t" x="-32" y="15.5" fill="#f87171" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="0.5">NEW · v3</text></g>
 </g>
 </svg>

@@ -15,5 +15,5 @@
   <g class="w2"><path d="M-100 50 C 120 80, 320 20, 520 50 S 920 80, 1120 50 S 1400 20, 1500 50" fill="none" stroke="url(#g)" stroke-width="1.5"/></g>
   <circle cx="610" cy="98" r="9" fill="#3b82f6"/><circle cx="622" cy="98" r="9" fill="#ef4444" style="mix-blend-mode:screen"/>
   <text class="t" x="642" y="104" fill="url(#g)" font-size="20" font-weight="800">BlueRed</text>
-  <text class="t" x="640" y="132" fill="#64748b" font-size="14" text-anchor="middle">Built by Ansh Kalra · DRAG · Say it. It’s done.</text>
+  <text class="t" x="640" y="132" fill="#64748b" font-size="14" text-anchor="middle">Built by Ansh Kalra · DRAG · v3.0 · Say it. It’s done.</text>
 </svg>

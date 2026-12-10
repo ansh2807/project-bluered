@@ -6,8 +6,9 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-3b82f6?style=for-the-badge&logo=windows11&logoColor=white&labelColor=0b0d14" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Electron-45-8b5cf6?style=for-the-badge&logo=electron&logoColor=white&labelColor=0b0d14" alt="Electron 45">
   <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=0b0d14" alt="TypeScript">
-  <img src="https://img.shields.io/badge/tests-50%20passing-34d399?style=for-the-badge&labelColor=0b0d14" alt="50 tests passing">
+  <img src="https://img.shields.io/badge/tests-175%20passing-34d399?style=for-the-badge&labelColor=0b0d14" alt="175 tests passing">
   <img src="https://img.shields.io/badge/wake%20word-offline-ef4444?style=for-the-badge&labelColor=0b0d14" alt="Offline wake word">
+  <a href="https://github.com/ansh2807/project-bluered/releases/latest"><img src="https://img.shields.io/github/v/release/ansh2807/project-bluered?style=for-the-badge&color=8b5cf6&labelColor=0b0d14&label=download" alt="Latest release"></a>
 </p>
 
 <p align="center">
@@ -16,7 +17,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/ansh2807/project-bluered/releases/latest"><b>Download</b></a> ·
   <a href="#-see-it-work"><b>See it work</b></a> ·
+  <a href="#-new-in-v3"><b>New in v3</b></a> ·
   <a href="#-one-assistant-three-brains"><b>How routing works</b></a> ·
   <a href="#-what-it-can-do"><b>Features</b></a> ·
   <a href="#-get-started"><b>Get started</b></a>
@@ -29,7 +32,7 @@
 <table>
 <tr>
 <td width="46%" valign="top">
-<img src="assets/demo.gif" alt="BlueRed HUD: a voice command opens YouTube, a research job starts in the background, a Python bug gets fixed, and the research report arrives." width="100%">
+<img src="assets/demo.gif" alt="BlueRed v3 HUD: the orb listens, a voice command plays a song, a research job starts in the background, Claude streams a Python fix and explains why it was chosen, a Hinglish reminder is set, and the research report arrives." width="100%">
 </td>
 <td valign="middle">
 
@@ -41,6 +44,9 @@
 
 **“Fix the bug in my Python script”**<br>
 <sub>Coding → Claude. It finds the file, reads it, patches it and explains the fix.</sub>
+
+**“Kal subah 9 baje yaad dilana”**<br>
+<sub>Hinglish works too. Quick action → the cheapest fast model, and it answers in Hinglish.</sub>
 
 <br>
 
@@ -71,6 +77,26 @@ Every reply shows **which model answered**, **what kind of task it was**, and **
 
 <img src="assets/divider.svg" width="100%" alt="">
 
+## ▸ Gallery
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="assets/screens/hud-chat.png" alt="BlueRed chat: a coding request answered by Claude Sonnet with the model, cost and cache savings shown." width="100%"><br><sub><b>Chat</b> · model, task and cost on every reply</sub></td>
+<td width="33%" align="center"><img src="assets/screens/hud-usage.png" alt="Usage panel with budget ring, per-provider spend bars and cache savings." width="100%"><br><sub><b>Usage</b> · budget ring, spend per provider</sub></td>
+<td width="33%" align="center"><img src="assets/screens/hud-dark.png" alt="BlueRed chat in dark mode." width="100%"><br><sub><b>Dark mode</b> · Ctrl+D</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="assets/screens/hud-settings.png" alt="Settings: providers, budgets, wake word, updates." width="100%"><br><sub><b>Settings</b> · keys, budgets, updates</sub></td>
+<td align="center"><img src="assets/screens/phone-chat.png" alt="BlueRed phone app chat." width="60%"><br><sub><b>Phone app</b> · chat from anywhere in the house</sub></td>
+<td align="center"><img src="assets/screens/phone-tab.png" alt="Phone tab: call and SMS requests from the PC, battery, network and flashlight." width="60%"><br><sub><b>Phone tab</b> · calls, SMS, flashlight</sub></td>
+</tr>
+<tr>
+<td colspan="3" align="center"><img src="assets/screens/whiteboard.png" alt="Whiteboard lesson drawn and narrated step by step." width="80%"><br><sub><b>Whiteboard</b> · <i>“explain how a transformer works, draw it”</i></sub></td>
+</tr>
+</table>
+
+<img src="assets/divider.svg" width="100%" alt="">
+
 ## ▸ One assistant, three brains
 
 <p align="center">
@@ -93,7 +119,7 @@ Pick **Cheapest**, **Balanced** or **Quality** from the title bar, or pin one mo
 ## ▸ What it can do
 
 <p align="center">
-  <img src="assets/capabilities.svg" alt="Capabilities: wake word, three brains, budget guard, research agent, coding agent, WhatsApp and email, screen vision, memory." width="100%">
+  <img src="assets/capabilities.svg" alt="Capabilities: wake word, smart router, Hindi and Hinglish, streaming replies, budget guard, background agents, screen vision, WhatsApp and email, phone calls and SMS, everyday tools, auto-updates and tray, hardened security." width="100%">
 </p>
 
 <details>
@@ -129,7 +155,9 @@ Pick **Cheapest**, **Balanced** or **Quality** from the title bar, or pin one mo
 build-installer.bat
 ```
 
-This creates `release\BlueRed-Setup-3.0.0.exe`, with the offline wake-word model, desktop and Start-menu shortcuts, and an option to start with Windows.
+Or grab the ready-made installer from **[Releases](https://github.com/ansh2807/project-bluered/releases/latest)**. Once installed, BlueRed updates itself from there.
+
+Building it yourself creates `release\BlueRed-Setup-3.0.0.exe`, with the offline wake-word model, desktop and Start-menu shortcuts, and an option to start with Windows.
 
 **Or run it from source**
 
@@ -169,25 +197,29 @@ flowchart LR
   R --> G["GPT"]
   R --> M["Gemini"]
   R --> C["Claude"]
-  G & M & C --> A["Agent loop<br/>tool calls · fallback"]
+  G & M & C --> A["Agent loop<br/>streaming · tool calls · fallback"]
   A --> X["PC · files · web · screen<br/>WhatsApp · email · memory"]
   A --> J["Background jobs<br/>research · coding"]
+  A --> P["Phone app<br/>calls · SMS · share"]
 ```
 
 ```
 src/
   core/        router, providers, agent loop, tools, jobs, memory (no Electron, fully tested)
-  main/        Electron main: app:// protocol, encrypted settings, mail, wake-word model
-  renderer/    the HUD + offline wake word (Vosk WASM)
-tests/         50 tests: routing, budgets, agents, scheduler, macros, skills, guardian, documents, phone server…
+  main/        Electron main: app:// protocol, encrypted settings, updater, tray, logs, input helper, phone server
+  phone/       the installable phone app (PWA)
+  renderer/    the HUD, living orb + offline wake word (Vosk WASM)
+tests/         175 tests: routing, streaming, caching, budgets, agents, security, updater, tools, memory, phone server…
 ```
 
 | Command | Does |
 |---|---|
 | `npm start` | Build and launch |
-| `npm test` | Run all 50 tests |
+| `npm test` | Run all 175 tests |
 | `npm run dist` | Build the Windows installer |
 | `npm run fetch-model` | Download the offline wake-word model (~41 MB) |
+
+**Logs:** `%APPDATA%\BlueRed\logs\main.log` (tray → *Open log folder*). API keys and passwords are redacted.
 
 Model IDs and prices are in [`src/core/router/catalog.ts`](src/core/router/catalog.ts). Swap in new models there without touching any other code.
 
