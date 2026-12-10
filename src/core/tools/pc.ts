@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveUserPath } from './files.ts';
+import { fsError, literalCommand, splitArgs } from './safety.ts';
 import { bool, clamp, num, str, type Tool, type ToolContext } from './types.ts';
 
 const needInput = (ctx: ToolContext) => {
@@ -107,14 +108,22 @@ export const pcTools: Tool[] = [
   },
   {
     name: 'close_app',
-    description: 'Force-close an application by name (e.g. "chrome", "notepad"). Unsaved work may be lost, so the user confirms.',
-    parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+    description: 'Force-close an application by its process name (e.g. "chrome", "notepad", "winword"). Unsaved work may be lost, so the user confirms. To close one window politely use window_action instead.',
+    parameters: { type: 'object', properties: { name: { type: 'string', description: 'Process/app name, at least 2 letters, no wildcards' } }, required: ['name'] },
     dangerous: true,
-    confirmText: (a) => `Close every "${a.name}" window? Unsaved work in it may be lost.`,
+    confirmText: (a) => `Force-close every "${str(a.name).trim()}" window? Unsaved work in it may be lost.`,
     async run(a, { host }) {
       if (host.platform !== 'win32') return 'Windows only.';
-      const r = await host.powershell(`$p = Get-Process | Where-Object { $_.ProcessName -like "*$env:BR_NAME*" -and $_.MainWindowHandle -ne 0 }; if ($p) { $p | Stop-Process -Force; "closed:" + ($p | Select-Object -ExpandProperty ProcessName -Unique) -join ',' } else { 'none' }`, { BR_NAME: str(a.name).replace(/\.exe$/i, '') });
-      return r.stdout.includes('closed:') ? `Closed ${r.stdout.trim().slice(7)}.` : `No running app matches "${a.name}".`;
+      const name = str(a.name).trim().replace(/\.exe$/i, '');
+      // An empty name or a wildcard would match (and kill) every app with a window.
+      if (name.replace(/[^\p{L}\p{N}]/gu, '').length < 2 || /[*?[\]]/.test(name)) return 'Give the app\'s name (at least 2 letters, no wildcards).';
+      if (/^(explorer|bluered|electron|dwm|csrss|winlogon|lsass|svchost|system)$/i.test(name)) return `Refused: closing "${name}" would break Windows or BlueRed itself.`;
+      const r = await host.powershell(`$n = $env:BR_NAME
+$all = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -notmatch '^(explorer|BlueRed|electron)$' }
+$p = @($all | Where-Object { $_.ProcessName -eq $n })
+if (-not $p) { $p = @($all | Where-Object { $_.ProcessName -like ('*' + [WildcardPattern]::Escape($n) + '*') -or $_.MainWindowTitle -like ('*' + [WildcardPattern]::Escape($n) + '*') }) }
+if ($p) { $p | Stop-Process -Force; 'closed:' + (($p | Select-Object -ExpandProperty ProcessName -Unique) -join ',') } else { 'none' }`, { BR_NAME: name });
+      return r.stdout.includes('closed:') ? `Closed ${r.stdout.trim().split('closed:')[1]}.` : `No running app with a window matches "${name}". Use list_windows to see what is open.`;
     },
   },
   {
@@ -134,10 +143,11 @@ export const pcTools: Tool[] = [
   {
     name: 'set_wallpaper',
     description: 'Set the desktop wallpaper to an image file.',
-    parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    parameters: { type: 'object', properties: { path: { type: 'string', description: 'Image file (jpg, png, bmp)' } }, required: ['path'] },
     async run(a, ctx) {
       const p = resolveUserPath(str(a.path), ctx.host);
-      await fs.access(p);
+      if (!/\.(jpe?g|png|bmp|gif|webp|jfif|tiff?)$/i.test(p)) return 'The wallpaper must be an image file (jpg, png, bmp…).';
+      try { await fs.access(p); } catch (e: any) { return fsError(e, p); }
       return needInput(ctx)({ op: 'wallpaper', path: p });
     },
   },
@@ -163,12 +173,21 @@ try { Get-CimInstance -Namespace root/WMI -ClassName MSAcpi_ThermalZoneTemperatu
   },
   {
     name: 'run_python_script',
-    description: 'Run a Python script file, or a short snippet of Python code, and return its output. The user approves first.',
-    parameters: { type: 'object', properties: { path: { type: 'string' }, code: { type: 'string' }, args: { type: 'string' } } },
+    description: 'Run a Python script file, or a short snippet of Python code, and return its output (2-minute limit). Give either path or code. The user approves first.',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'A .py file to run' },
+        code: { type: 'string', description: 'Python source to run instead of a file' },
+        args: { type: 'string', description: 'Command-line arguments, space separated; quote ones containing spaces' },
+      },
+    },
     dangerous: true,
-    confirmText: (a) => (a.path ? `Run the Python script ${a.path}?` : `Run this Python code?\n\n${str(a.code).slice(0, 600)}`),
+    confirmText: (a) => (a.path ? `Run the Python script ${a.path}${a.args ? ` with arguments: ${str(a.args)}` : ''}?` : `Run this Python code?\n\n${str(a.code).slice(0, 600)}${str(a.code).length > 600 ? '\n…' : ''}`),
     async run(a, { host }) {
+      if (!a.path && !str(a.code).trim()) return 'Give either a script path or some code to run.';
       let file = a.path ? resolveUserPath(str(a.path), host) : '';
+      if (file && !(await fs.stat(file).then((s) => s.isFile(), () => false))) return `${file} does not exist.`;
       if (!file) {
         const dir = path.join(host.workDir, 'Scripts');
         await fs.mkdir(dir, { recursive: true });
@@ -176,7 +195,9 @@ try { Get-CimInstance -Namespace root/WMI -ClassName MSAcpi_ThermalZoneTemperatu
         await fs.writeFile(file, str(a.code), 'utf8');
       }
       const py = host.platform === 'win32' ? 'python' : 'python3';
-      const r = await host.run(`${py} "${file}" ${str(a.args)}`, path.dirname(file), 120_000);
+      // Every part is passed as a literal argument: no $(...), ;, | or backticks get interpreted.
+      const r = await host.run(literalCommand(host.platform, py, [file, ...splitArgs(str(a.args))]), path.dirname(file), 120_000);
+      if (r.code !== 0 && /not recognized|not found|No such file|Microsoft Store/i.test(r.stderr) && !r.stdout) return 'Python is not installed (or not on PATH). Install it from python.org and tick "Add to PATH".';
       const out = `${r.stdout}\n${r.stderr}`.trim();
       return `exit code ${r.code}\n${out.length > 6000 ? '…' + out.slice(-6000) : out || '(no output)'}`;
     },

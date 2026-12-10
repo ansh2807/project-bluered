@@ -2,6 +2,7 @@ import { describeMacro } from '../macros.ts';
 import { PERSONAS } from '../personas.ts';
 import { describe, parseTime, type Recurrence } from '../scheduler.ts';
 import { extractCode, runSkillCode, SKILL_WRITER_PROMPT, type SkillApi } from '../skills.ts';
+import { safeFetch } from './safety.ts';
 import { bool, clamp, num, str, type Tool, type ToolContext } from './types.ts';
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -9,7 +10,7 @@ const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 
 /** Shared "when" parameters for anything schedulable. */
 const WHEN = {
   minutes_from_now: { type: 'number', description: 'Run once, this many minutes from now' },
-  at_iso: { type: 'string', description: 'Run once at this local date-time, e.g. 2026-12-04T18:00' },
+  at_iso: { type: 'string', description: 'Run once at this LOCAL date-time, e.g. 2026-12-04T18:00 (no timezone suffix). A bare date uses "time" or 09:00' },
   repeat: { type: 'string', enum: ['once', 'daily', 'weekdays', 'weekly', 'interval'], description: 'Default once' },
   time: { type: 'string', description: 'HH:MM (24h) or "6pm" for daily / weekdays / weekly' },
   weekday: { type: 'string', description: 'For weekly: monday … sunday' },
@@ -19,7 +20,15 @@ const WHEN = {
 function whenArgs(a: Record<string, any>) {
   const recurrence = (['once', 'daily', 'weekdays', 'weekly', 'interval'].includes(a.repeat) ? a.repeat : 'once') as Recurrence;
   let at: number | undefined;
-  if (a.at_iso) at = new Date(str(a.at_iso)).getTime();
+  if (a.at_iso) {
+    const iso = str(a.at_iso).trim();
+    const dateOnly = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnly) {
+      // new Date('2026-12-04') would be UTC midnight — use local time instead.
+      const t = a.time ? parseTime(str(a.time)) : null;
+      at = new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]), t?.h ?? 9, t?.m ?? 0).getTime();
+    } else at = new Date(iso.replace(' ', 'T')).getTime();
+  }
   else if (a.minutes_from_now !== undefined) at = Date.now() + num(a.minutes_from_now, 10) * 60_000;
   else if (recurrence === 'once' && a.time) {
     const t = parseTime(str(a.time));
@@ -44,8 +53,9 @@ function skillApi(ctx: ToolContext, dry: boolean, calls: string[]): SkillApi {
     },
     fetch: async (url, init) => {
       if (dry) { calls.push(`fetch ${url}`); }
-      const r = await ctx.host.fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
-      return { status: r.status, text: (await r.text()).slice(0, 200_000) };
+      // Same SSRF guard as fetch_webpage: skills only reach the public internet.
+      const r = await safeFetch(ctx.host, url, { ...init, maxBytes: 200_000 });
+      return { status: r.status, text: r.text };
     },
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     log: () => {},
@@ -72,9 +82,11 @@ export const automationTools: Tool[] = [
     parameters: { type: 'object', properties: { text: { type: 'string' }, ...WHEN }, required: ['text'] },
     async run(a, { scheduler }) {
       const w = whenArgs(a);
-      if (w.at === undefined && w.recurrence === 'once') w.at = Date.now() + 10 * 60_000;
+      const defaulted = w.at === undefined && w.recurrence === 'once';
+      if (defaulted) w.at = Date.now() + 10 * 60_000;
+      if (w.at !== undefined && !Number.isFinite(w.at)) return `I couldn't understand the time "${a.at_iso}". Use a format like 2026-12-04T18:00.`;
       const item = scheduler.add({ kind: 'reminder', text: str(a.text), ...w });
-      return `Reminder set: ${describe(item)}`;
+      return `Reminder set: ${describe(item)}${defaulted ? ' (no time was given, so I picked 10 minutes from now — say a time to change it)' : ''}`;
     },
   },
   {

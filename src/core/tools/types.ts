@@ -48,7 +48,11 @@ export type InputCommand =
   | { op: 'type'; text: string }
   | { op: 'window'; action: 'minimize' | 'maximize' | 'restore' | 'close' | 'focus'; title: string }
   | { op: 'windows' }
-  | { op: 'wallpaper'; path: string };
+  | { op: 'wallpaper'; path: string }
+  /** Master volume via Core Audio: level 0–100 and/or mute; replies "volume=NN[ muted]". */
+  | { op: 'volume'; level?: number; mute?: boolean }
+  | { op: 'getVolume' }
+  | { op: 'foreground' };
 
 /** Things that happen inside the BlueRed window (camera, recorder, whiteboard, HUD). */
 export interface UiBridge {
@@ -65,6 +69,12 @@ export interface PhoneBridge {
   send(kind: 'text' | 'link' | 'file', value: string, title?: string): Promise<string>;
   ring(): Promise<string>;
   pairingInfo(): Promise<string>;
+  call?(number: string, label?: string): Promise<string>;
+  sms?(number: string, body: string, label?: string): Promise<string>;
+  torch?(on: boolean): Promise<string>;
+  stopRing?(): Promise<string>;
+  info?(): Promise<any>;
+  sharedInbox?(limit?: number): { at: number; from: string; title?: string; text?: string; url?: string; file?: string }[];
 }
 
 export interface YouTubeBridge {

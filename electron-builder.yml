@@ -1,6 +1,8 @@
 appId: com.anshkalra.bluered
 productName: BlueRed
 copyright: Copyright © 2026 Ansh Kalra
+# Writes <installer>.exe.sha256 for the in-app updater's integrity check
+afterAllArtifactBuild: scripts/after-artifacts.cjs
 directories:
   output: release
   buildResources: build
@@ -17,6 +19,8 @@ win:
   target: nsis
   icon: build/icon.png
 nsis:
+  # No spaces: GitHub renames spaces in release assets, which would break the .sha256 file name match
+  artifactName: ${productName}-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

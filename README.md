@@ -56,6 +56,21 @@ Every reply shows **which model answered**, **what kind of task it was**, and **
 
 <img src="assets/divider.svg" width="100%" alt="">
 
+## ▸ New in v3
+
+| | |
+|---|---|
+| **Smarter router** | Understands Hindi and Hinglish (*“chrome kholo”*, *“short mein batao”*), learns which model is fastest from real response times, and tells you why it picked each model. Prompt caching cuts repeat costs, and long chats are summarised so they stay cheap |
+| **Streaming replies** | Answers appear word by word. If a model fails mid-answer, the next one takes over without you noticing |
+| **New look** | Bright glass design with a living blue/red orb that reacts as BlueRed listens, thinks and speaks. Budget gauge, toasts, keyboard shortcuts (Ctrl+/), dark mode (Ctrl+D) |
+| **Auto-updates** | Checks GitHub releases, downloads with a progress bar, verifies the SHA-256 checksum, installs when you say so |
+| **Tray** | Show/Hide, pause listening, check for updates, open logs. Window position is remembered |
+| **Phone** | Place calls, send SMS, toggle the flashlight, check battery and signal, and share files or links from any Android app straight to the PC |
+| **Everyday tools** | Calculator, unit and currency conversion, timers and stopwatch, quick notes, translation, Wi-Fi/Bluetooth on/off, window snapping, network check, any Windows Settings page |
+| **Hardened** | Full security pass: no command injection, blocked access to private network addresses, a locked-down skill sandbox, guest mode as an allowlist, PIN brute-force limits, strict content policies, and a crash log in `%APPDATA%\BlueRed\logs` |
+
+<img src="assets/divider.svg" width="100%" alt="">
+
 ## ▸ One assistant, three brains
 
 <p align="center">
@@ -66,7 +81,7 @@ The router runs on every request. It is local, instant and costs nothing.
 
 | | |
 |---|---|
-| **1 · Classify** | Sorts the request into a task type: quick action, chat, coding, reasoning, vision, long document, creative or research |
+| **1 · Classify** | Sorts the request into a task type: quick action, chat, coding, reasoning, vision, long document, creative, research, translation or summary, in English, Hindi or Hinglish |
 | **2 · Score** | Rates every model for that task, minus its estimated cost and how much of that provider's monthly budget is already used |
 | **3 · Answer** | The best-scoring model answers, and then handles the rest of that request's tool calls |
 | **4 · Fall back** | If a provider is out of credits, BlueRed skips it for 6 h. Rate limited: 60 s. Server error: 30 s. Retired model ID: just that model. The next best model takes over within the same request |
@@ -82,7 +97,7 @@ Pick **Cheapest**, **Balanced** or **Quality** from the title bar, or pin one mo
 </p>
 
 <details>
-<summary><b>All 150+ tools BlueRed can call</b> <sub>(click to expand)</sub></summary>
+<summary><b>All 170+ tools BlueRed can call</b> <sub>(click to expand)</sub></summary>
 <br>
 
 | Area | What you can say / what it does |
@@ -99,8 +114,8 @@ Pick **Cheapest**, **Balanced** or **Quality** from the title bar, or pin one mo
 | **Whiteboard** | *“explain how a transformer works, draw it”* → animated whiteboard lesson, narrated step by step · save as PNG |
 | **Agents** | background **research** → cited HTML report · background **coding** → working project · parallel helper agents |
 | **Automation** | reminders & **scheduled actions** (*“every weekday at 9 check my email”*) · **macros**: record once, replay, edit, schedule, export · **skills**: *“learn a skill that…”* → BlueRed writes, dry-runs and versions it · approved **plugins** |
-| **Everyday** | daily **briefing** (weather, schedule, mail, tasks, spending, YouTube) · weather · stock quotes & history · task board · 3 personalities (Blue, Red, Ops) · update checker |
-| **Phone** | pair by QR / PIN → installable phone app: chat & voice, remote control, live screen view with tap-to-click, touchpad, keyboard, file transfer both ways (checksummed), clipboard sync, *“show BlueRed what I see”* camera, **find my phone**, push notifications |
+| **Everyday** | daily **briefing** (weather, schedule, mail, tasks, spending, YouTube) · weather · stock quotes & history · task board · 3 personalities (Blue, Red, Ops) · calculator · unit & currency conversion · timers & stopwatch · quick notes · translate · Wi-Fi / Bluetooth toggle · snap windows · network check · open any Settings page · auto-updater |
+| **Phone** | pair by QR / PIN → installable phone app: chat & voice, remote control, live screen view with tap-to-click, touchpad, keyboard, file transfer both ways (checksummed), clipboard sync, *“show BlueRed what I see”* camera, **find my phone**, push notifications · **call** and **SMS** from the PC (you tap to confirm) · flashlight · battery & signal · share from any Android app to the PC |
 
 </details>
 
@@ -114,7 +129,7 @@ Pick **Cheapest**, **Balanced** or **Quality** from the title bar, or pin one mo
 build-installer.bat
 ```
 
-This creates `release\BlueRed Setup 2.0.0.exe`, with the offline wake-word model, desktop and Start-menu shortcuts, and an option to start with Windows.
+This creates `release\BlueRed-Setup-3.0.0.exe`, with the offline wake-word model, desktop and Start-menu shortcuts, and an option to start with Windows.
 
 **Or run it from source**
 

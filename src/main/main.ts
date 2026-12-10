@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, Notification, protocol, screen, session, shell, Tray,
+  app, BrowserWindow, clipboard, crashReporter, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, Notification, protocol, screen, session, shell, Tray,
+  type IpcMainInvokeEvent, type MenuItemConstructorOptions,
 } from 'electron';
 import { Agent, type AgentEvent, type AgentReply } from '../core/agent.ts';
 import { JobManager, type Job } from '../core/jobs.ts';
@@ -34,21 +35,41 @@ import { UiRequests } from './uibridge.ts';
 import { YouTube } from './youtube.ts';
 import { loadDotEnv, SettingsStore, type SettingsPatch } from './settings.ts';
 import { downloadModel, findModel, modelCandidates, WAKE_MODEL_FILE } from './wakeModel.ts';
+import { formatError, Logger } from './logger.ts';
+import {
+  APP_CSP, asBinary, asEnum, asImages, asNumberArray, asString, encodePowerShell, isSafeExternalUrl, isTrustedSender,
+  MAX_ENCODED_COMMAND, PS_PRELUDE, resolveInside, safeEnvVars, sanitizeSettingsPatch,
+} from './security.ts';
+import { Updater, type UpdateProgress } from './updater.ts';
+import { fitToDisplays, type Rect } from './windowState.ts';
 
 const HOTKEY = 'CommandOrControl+Shift+Space';
 const APP_URL = 'app://bluered/index.html';
+const ROUTING_MODES = ['balanced', 'cheapest', 'quality'] as const;
 
 // Renderer is served from app:// so its Web Worker (wake word) and WASM load like a normal site.
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// Only one BlueRed per user: a second launch just brings the first one forward.
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.exit(0);
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
+let listeningPaused = false;
 
 // ── helpers ───────────────────────────────────────────────────
 const dataDir = () => app.getPath('userData');
+const log = new Logger({ dir: path.join(app.getPath('userData'), 'logs'), echo: !app.isPackaged });
+
+// Crash + error logging: minidumps stay on this PC (no upload), errors go to logs/main.log.
+try { crashReporter.start({ uploadToServer: false }); } catch { /* not fatal */ }
+process.on('uncaughtException', (e) => log.error('uncaughtException', e));
+process.on('unhandledRejection', (e) => log.error('unhandledRejection', e));
+app.on('render-process-gone', (_e, _wc, d) => log.error(`renderer gone: ${d.reason} (exit ${d.exitCode})`));
+app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit') log.warn(`child process gone: ${d.type} ${d.reason} (exit ${d.exitCode})`); });
+
 function jsonStore<T>(name: string, fallback: T) {
   const file = path.join(dataDir(), name);
   return {
@@ -57,20 +78,53 @@ function jsonStore<T>(name: string, fallback: T) {
     },
     save(v: T) {
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, JSON.stringify(v));
+      // Write-then-rename so a crash mid-save never leaves a truncated file.
+      const tmp = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(v));
+      fs.renameSync(tmp, file);
     },
   };
 }
 
 type RunResult = { stdout: string; stderr: string; code: number };
 
+/**
+ * Arguments that run `script` in Windows PowerShell without any command-line quoting:
+ * -EncodedCommand (base64 UTF-16LE) for normal scripts, a private temp .ps1 for huge ones.
+ * Untrusted values must reach scripts through BR_* environment variables, never by splicing.
+ */
+function powershellArgs(script: string): string[] {
+  const full = PS_PRELUDE + script;
+  const base = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass'];
+  const encoded = encodePowerShell(full);
+  if (encoded.length <= MAX_ENCODED_COMMAND) return [...base, '-EncodedCommand', encoded];
+  const dir = path.join(dataDir(), 'tmp');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `ps-${crypto.randomUUID()}.ps1`);
+  fs.writeFileSync(file, '\ufeff' + full, 'utf8');
+  setTimeout(() => fs.rm(file, { force: true }, () => {}), 10 * 60_000).unref();
+  return [...base, '-File', file];
+}
+
 function powershell(script: string, env: Record<string, string> = {}): Promise<RunResult> {
   return new Promise((resolve) => {
+    let args: string[], extraEnv: Record<string, string>;
+    try {
+      extraEnv = safeEnvVars(env);
+      args = powershellArgs(script);
+    } catch (e) {
+      log.error('powershell setup failed', e);
+      resolve({ stdout: '', stderr: (e as Error).message, code: 1 });
+      return;
+    }
     execFile(
-      'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
-      { env: { ...process.env, ...env }, windowsHide: true, timeout: 30_000, maxBuffer: 4 * 1024 * 1024 },
-      (err, stdout, stderr) => resolve({ stdout: String(stdout), stderr: String(stderr), code: err ? ((err as any).code ?? 1) : 0 }),
+      'powershell.exe', args,
+      { env: { ...process.env, ...extraEnv }, windowsHide: true, timeout: 30_000, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8' },
+      (err, stdout, stderr) => {
+        const code = err ? (typeof (err as any).code === 'number' ? (err as any).code : 1) : 0;
+        if (err && (err as any).killed) log.warn('powershell script timed out after 30s');
+        resolve({ stdout: String(stdout), stderr: String(stderr), code });
+      },
     );
   });
 }
@@ -79,9 +133,15 @@ function powershell(script: string, env: Record<string, string> = {}): Promise<R
 function runIn(command: string, cwd: string, timeoutMs: number): Promise<RunResult> {
   return new Promise((resolve) => {
     const isWin = process.platform === 'win32';
-    const child = isWin
-      ? spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command], { cwd, windowsHide: true })
-      : spawn('sh', ['-c', command], { cwd });
+    let child;
+    try {
+      child = isWin
+        ? spawn('powershell.exe', powershellArgs(command), { cwd, windowsHide: true })
+        : spawn('sh', ['-c', command], { cwd });
+    } catch (e) {
+      resolve({ stdout: '', stderr: (e as Error).message, code: 1 });
+      return;
+    }
     let stdout = '', stderr = '';
     const cap = (s: string, add: string) => (s + add).slice(-200_000);
     child.stdout.on('data', (d) => (stdout = cap(stdout, String(d))));
@@ -141,7 +201,7 @@ function createCore() {
     openPath: (p) => shell.openPath(p),
     clipboardRead: () => clipboard.readText(),
     clipboardWrite: (t) => clipboard.writeText(t),
-    notify: (title, body) => new Notification({ title, body, icon: path.join(__dirname, 'icon.png') }).show(),
+    notify: (title, body) => { try { new Notification({ title, body, icon: path.join(__dirname, 'icon.png') }).show(); } catch (e) { log.warn('notify failed', e); } },
     speak: (text) => send('speak', text),
     async confirm(message) {
       if (win && !win.isVisible()) win.show();
@@ -230,7 +290,7 @@ function createCore() {
   };
 
   const plugins = pluginManager(settings, host);
-  plugins.load(false).catch(() => {});
+  plugins.load(false).catch((e) => log.warn('plugin load failed', e));
   let agentRef: Agent | null = null;
   const phone: PhoneServer = new PhoneServer({
     dataDir: dataDir(),
@@ -256,6 +316,7 @@ function createCore() {
     clipboardRead: async () => await clipboard.readText(),
     onViewing: (on) => send('phone:viewing', on),
     onPairing: (info) => { if (info) { win?.show(); } send('phone:pairing', info); },
+    onShared: (item) => send('phone:shared', item),
   });
 
   const agent: Agent = new Agent({
@@ -267,13 +328,14 @@ function createCore() {
     toolCtx: { host, scheduler: null as unknown as Scheduler, memory, jobs, mail, macros, skills, tasks, expenses, guardian, faces, personas, ui, phone, youtube, prefs },
     userName: () => settings.get().userName,
     persona: () => personas.active(),
-    memoryContext: () => memory.promptSummary(),
+    memoryContext: (q?: string) => memory.promptSummary(2500, q),
+    learn: (t: string) => { memory.learnFrom(t); },
   });
   agentRef = agent;
 
   // One request at a time across the HUD, the phone and scheduled actions.
   let chain: Promise<unknown> = Promise.resolve();
-  function askSerial(text: string, opts: { fromPhone?: boolean; voiceProfile?: number[]; images?: ImagePart[]; onEvent?: (e: any) => void; signal?: AbortSignal }): Promise<AgentReply & { guest: boolean }> {
+  function askSerial(text: string, opts: { fromPhone?: boolean; voiceProfile?: number[]; images?: ImagePart[]; onEvent?: (e: any) => void; onDelta?: (t: string) => void; signal?: AbortSignal }): Promise<AgentReply & { guest: boolean }> {
     const run = (): Promise<AgentReply & { guest: boolean }> => agent.ask(text, opts);
     const next: Promise<AgentReply & { guest: boolean }> = chain.then(run, run);
     chain = next.catch(() => {});
@@ -351,7 +413,7 @@ function migrateReminders(): ScheduledItem[] {
 
 /** HTML → PDF with Chromium's own print engine (perfect Unicode, ₹, Hindi). */
 async function htmlToPdf(html: string, out: string) {
-  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } });
+  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false, contextIsolation: true, nodeIntegration: false } });
   try {
     await w.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     const pdf = await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 } });
@@ -405,8 +467,8 @@ class Recorder {
     return `Saved ${length} recording to ${this.filePath}`;
   }
 
-  chunk(data: ArrayBuffer) {
-    this.file?.write(Buffer.from(data));
+  chunk(data: Uint8Array) {
+    this.file?.write(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
   }
 }
 
@@ -423,9 +485,9 @@ class Board {
   private open() {
     if (this.w && !this.w.isDestroyed()) { this.w.show(); return this.ready!; }
     this.w = new BrowserWindow({
-      width: 1180, height: 800, title: 'BlueRed Whiteboard', backgroundColor: '#0b0f14', autoHideMenuBar: true,
+      width: 1180, height: 800, title: 'BlueRed Whiteboard', backgroundColor: '#eef2fb', autoHideMenuBar: true,
       icon: path.join(__dirname, 'icon.png'),
-      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true },
     });
     this.ready = new Promise((r) => (this.markReady = r));
     this.w.loadURL('app://bluered/whiteboard/index.html');
@@ -496,7 +558,7 @@ async function captureScreenQuiet(): Promise<ImagePart> {
 }
 
 const uiRequests = new UiRequests(() => win?.webContents ?? null);
-const input = new InputHelper();
+const input = new InputHelper({ log: (m) => log.warn(m) });
 const recorder = new Recorder();
 const board = new Board(() => getPersona(currentPersonaId).voice);
 let currentPersonaId = 'blue';
@@ -569,95 +631,195 @@ function applyLoginItem(enabled: boolean) {
   app.setLoginItemSettings({ openAtLogin: enabled, args: ['--hidden'] });
 }
 
+const WINDOW_MIN = { width: 360, height: 420 };
+const windowState = () => jsonStore<Rect | null>('window-state.json', null);
+
 function createWindow(startHidden: boolean) {
   const { workArea } = screen.getPrimaryDisplay();
   const width = 440, height = 680;
+  // Put the HUD back where the user left it, if that spot is still on a connected screen.
+  const restored = fitToDisplays(windowState().load(), screen.getAllDisplays().map((d) => d.workArea), WINDOW_MIN);
+  const bounds = restored ?? { width, height, x: workArea.x + workArea.width - width - 24, y: workArea.y + workArea.height - height - 24 };
   win = new BrowserWindow({
-    width, height, minWidth: 360, minHeight: 420,
-    x: workArea.x + workArea.width - width - 24,
-    y: workArea.y + workArea.height - height - 24,
+    ...bounds, minWidth: WINDOW_MIN.width, minHeight: WINDOW_MIN.height,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
     alwaysOnTop: true,
     show: false,
     icon: path.join(__dirname, 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false,
+      webSecurity: true, allowRunningInsecureContent: false, webviewTag: false, backgroundThrottling: false,
+    },
   });
-  win.loadURL(APP_URL);
+  win.loadURL(APP_URL).catch((e) => log.error('HUD failed to load', e));
   win.once('ready-to-show', () => { if (!startHidden) win?.show(); });
   win.on('close', (e) => {
     if (!quitting) { e.preventDefault(); win?.hide(); }
   });
-  // Links clicked inside replies open in the real browser, never inside the HUD.
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) e.preventDefault(); });
+  win.on('show', () => refreshTray());
+  win.on('hide', () => refreshTray());
+  let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  const remember = () => {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      if (!win || win.isDestroyed() || win.isMinimized()) return;
+      try { windowState().save(win.getBounds()); } catch (e) { log.warn('could not save window position', e); }
+    }, 600);
+  };
+  win.on('moved', remember);
+  win.on('move', remember);
+  win.on('resize', remember);
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => log.error(`HUD load failed ${code} ${desc} ${url}`));
+}
+
+function showWindow(listen = false) {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  if (listen) send('hotkey:listen');
 }
 
 function toggleWindow(listen = false) {
   if (!win) return;
   if (win.isVisible() && win.isFocused() && !listen) win.hide();
-  else { win.show(); win.focus(); if (listen) send('hotkey:listen'); }
+  else showWindow(listen);
 }
 
+function setListeningPaused(paused: boolean) {
+  listeningPaused = paused;
+  send('listening:paused', paused);
+  refreshTray();
+  log.info(`listening ${paused ? 'paused' : 'resumed'}`);
+}
+
+let trayExtras: () => MenuItemConstructorOptions[] = () => [];
+function refreshTray() {
+  if (!tray || tray.isDestroyed()) return;
+  const visible = !!win && win.isVisible();
+  tray.setToolTip(listeningPaused ? 'BlueRed (listening paused)' : 'BlueRed');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: visible ? 'Hide BlueRed' : 'Show BlueRed', click: () => (visible ? win?.hide() : showWindow()) },
+    { label: 'Start listening', enabled: !listeningPaused, click: () => showWindow(true) },
+    { label: 'Pause listening', type: 'checkbox', checked: listeningPaused, click: (item) => setListeningPaused(item.checked) },
+    { type: 'separator' },
+    ...trayExtras(),
+    { type: 'separator' },
+    { label: 'Quit BlueRed', click: () => { quitting = true; app.quit(); } },
+  ]));
+}
+
+/** Every webContents we ever create: no popups, no navigation away from app://, no <webview>. */
+app.on('web-contents-created', (_e, contents) => {
+  contents.setWindowOpenHandler(({ url }) => {
+    // Links clicked inside replies open in the real browser, never inside BlueRed — and only web/mail links.
+    if (isSafeExternalUrl(url)) shell.openExternal(url).catch((e) => log.warn('openExternal failed', e));
+    else log.warn(`blocked window.open to ${url.slice(0, 200)}`);
+    return { action: 'deny' };
+  });
+  const guard = (e: Electron.Event, url: string) => {
+    if (url.startsWith('app://bluered/')) return;
+    e.preventDefault();
+    if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {});
+    else log.warn(`blocked navigation to ${url.slice(0, 200)}`);
+  };
+  contents.on('will-navigate', guard);
+  contents.on('will-redirect', guard);
+  contents.on('will-attach-webview', (e) => e.preventDefault());
+});
+
+/** ipcMain.handle that only answers our own app:// pages and logs failures. */
+function handle(channel: string, fn: (e: IpcMainInvokeEvent, ...args: any[]) => unknown) {
+  ipcMain.handle(channel, async (e, ...args) => {
+    if (!isTrustedSender(e.senderFrame?.url)) {
+      log.warn(`IPC ${channel} refused from ${e.senderFrame?.url ?? 'unknown frame'}`);
+      throw new Error('Not allowed.');
+    }
+    try {
+      return await fn(e, ...args);
+    } catch (err) {
+      log.warn(`IPC ${channel} failed:`, err);
+      throw err;
+    }
+  });
+}
+
+const ALLOWED_PERMISSIONS = new Set(['media', 'display-capture', 'clipboard-sanitized-write', 'notifications', 'fullscreen']);
+
 app.whenReady().then(() => {
+  log.info(`BlueRed ${app.getVersion()} starting (electron ${process.versions.electron}, ${process.platform} ${os.release()})`);
   // Serve the HUD and the wake-word model.
   const rendererDir = path.join(__dirname, 'renderer');
-  protocol.handle('app', (req) => {
-    const rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '');
-    let file: string | null;
-    if (rel === `models/${WAKE_MODEL_FILE}`) file = findModel(wakeModelCandidates());
-    else {
-      file = path.normalize(path.join(rendererDir, rel || 'index.html'));
-      if (!file.startsWith(rendererDir)) file = null;
-    }
-    if (!file || !fs.existsSync(file)) return new Response('Not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
+  protocol.handle('app', async (req) => {
+    const u = new URL(req.url);
+    if (u.host !== 'bluered') return new Response('Not found', { status: 404 });
+    let rel: string;
+    try { rel = decodeURIComponent(u.pathname).replace(/^\/+/, ''); } catch { return new Response('Bad request', { status: 400 }); }
+    const file = rel === `models/${WAKE_MODEL_FILE}` ? findModel(wakeModelCandidates()) : resolveInside(rendererDir, rel || 'index.html');
+    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return new Response('Not found', { status: 404 });
+    const res = await net.fetch(pathToFileURL(file).toString());
+    const headers = new Headers(res.headers);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    if (/\.html?$/i.test(file)) headers.set('Content-Security-Policy', APP_CSP);
+    return new Response(res.body, { status: res.status, headers });
   });
-  // Microphone for voice input / wake word; nothing else.
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media' || permission === 'display-capture' || permission === 'clipboard-sanitized-write'));
+  // Microphone / screen capture / clipboard for our own pages only; nothing for anything else.
+  const fromApp = (origin: string | undefined) => !!origin && origin.startsWith('app://bluered');
+  session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) =>
+    cb(fromApp(details?.requestingUrl ?? wc?.getURL()) && ALLOWED_PERMISSIONS.has(permission)));
+  session.defaultSession.setPermissionCheckHandler((_wc, _permission, origin) => fromApp(origin));
 
   const core = createCore();
   applyLoginItem(core.settings.get().startWithWindows);
   currentPersonaId = core.personas.active().id;
   core.scheduler.start();
-  if (core.settings.get().phoneEnabled) core.phone.start().catch((e) => console.warn('Phone companion failed to start:', e));
+  if (core.settings.get().phoneEnabled) core.phone.start().catch((e) => log.warn('Phone companion failed to start:', e));
+  if (!core.settings.hasAnyKey()) log.warn('No AI provider key configured — requests will ask the user to add one in Settings.');
   // Screen recording: grant the HUD the primary screen + system audio without a picker.
-  session.defaultSession.setDisplayMediaRequestHandler((_req, cb) => {
-    desktopCapturer.getSources({ types: ['screen'] }).then((sources) => cb({ video: sources[0], audio: process.platform === 'win32' ? 'loopback' : undefined }));
+  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
+    if (!fromApp(req.securityOrigin ?? req.frame?.url)) { cb({}); return; }
+    desktopCapturer.getSources({ types: ['screen'] })
+      .then((sources) => (sources[0] ? cb({ video: sources[0], audio: process.platform === 'win32' ? 'loopback' : undefined }) : cb({})))
+      .catch((e) => { log.error('display capture failed', e); cb({}); });
   });
   let controller: AbortController | null = null;
 
-  ipcMain.handle('agent:ask', async (_e, text: string, images?: ImagePart[], voiceProfile?: number[]) => {
+  handle('agent:ask', async (_e, text: unknown, images?: unknown, voiceProfile?: unknown) => {
+    const question = asString(text ?? '', 'text', 100_000);
+    const imgs = asImages(images);
+    if (!core.settings.hasAnyKey()) {
+      throw new Error('No AI key is set up yet. Open Settings → Providers and paste an OpenAI, Gemini or Anthropic API key, then try again.');
+    }
     if (controller) throw new Error('Still working on the last request.');
     controller = new AbortController();
     try {
-      const profile = Array.isArray(voiceProfile) && voiceProfile.length < 200 ? voiceProfile.map(Number) : undefined;
-      return await core.askSerial(String(text), { images, voiceProfile: profile, signal: controller.signal, onEvent: (ev: AgentEvent) => send('agent:event', ev) });
+      return await core.askSerial(question, { images: imgs as ImagePart[] | undefined, voiceProfile: asNumberArray(voiceProfile, 199), signal: controller.signal, onEvent: (ev: AgentEvent) => send('agent:event', ev), onDelta: (t: string) => send('agent:delta', t) });
     } finally {
       controller = null;
     }
   });
-  ipcMain.handle('ui:response', (_e, id: string, ok: boolean, data: unknown) => uiRequests.respond(String(id), !!ok, data));
-  ipcMain.handle('rec:chunk', (_e, data: ArrayBuffer) => recorder.chunk(data));
-  ipcMain.handle('board:ready', () => board.onReady());
-  ipcMain.handle('personas:list', () => PERSONAS.map(({ id, name, greeting, accent, voice }) => ({ id, name, greeting, accent, voice })));
-  ipcMain.handle('phone:status', () => core.phone.status());
-  ipcMain.handle('phone:pair', async () => {
+  handle('ui:response', (_e, id: unknown, ok: unknown, data: unknown) => uiRequests.respond(asString(id, 'id', 100), !!ok, data));
+  handle('rec:chunk', (_e, data: unknown) => recorder.chunk(asBinary(data, 'chunk', 64 * 1024 * 1024)));
+  handle('board:ready', () => board.onReady());
+  handle('personas:list', () => PERSONAS.map(({ id, name, greeting, accent, voice }) => ({ id, name, greeting, accent, voice })));
+  handle('phone:status', () => core.phone.status());
+  handle('phone:pair', async () => {
     if (!core.settings.get().phoneEnabled) core.settings.update({ phoneEnabled: true });
     return core.phone.pairingInfo();
   });
-  ipcMain.handle('phone:unpair', (_e, id: string) => core.phone.unpair(String(id)));
-  ipcMain.handle('youtube:connect', async () => {
+  handle('phone:unpair', (_e, id: unknown) => core.phone.unpair(asString(id, 'id', 200)));
+  handle('youtube:connect', async () => {
     try { return { ok: true, message: await core.youtube.connect() }; } catch (e: any) { return { ok: false, message: e.message }; }
   });
-  ipcMain.handle('agent:cancel', () => { controller?.abort(); });
-  ipcMain.handle('agent:reset', () => core.agent.reset());
+  handle('agent:cancel', () => { controller?.abort(); });
+  handle('agent:reset', () => core.agent.reset());
 
-  ipcMain.handle('voice:transcribe', (_e, audio: ArrayBuffer, mime: string, seconds: number) =>
-    transcribe(new Uint8Array(audio), String(mime), Number(seconds) || 0, (p) => core.settings.getKey(p), core.ledger));
+  handle('voice:transcribe', (_e, audio: unknown, mime: unknown, seconds: unknown) =>
+    transcribe(asBinary(audio, 'audio', 50 * 1024 * 1024), asString(mime, 'mime', 100), Math.max(0, Math.min(3600, Number(seconds) || 0)), (p) => core.settings.getKey(p), core.ledger));
 
-  ipcMain.handle('wake:ensureModel', async () => {
+  handle('wake:ensureModel', async () => {
     if (findModel(wakeModelCandidates())) return { ready: true };
     const dest = path.join(dataDir(), 'models', WAKE_MODEL_FILE);
     let last = 0;
@@ -665,8 +827,9 @@ app.whenReady().then(() => {
     return { ready: true };
   });
 
-  ipcMain.handle('settings:get', () => core.settings.public());
-  ipcMain.handle('settings:save', (_e, patch: SettingsPatch) => {
+  handle('settings:get', () => core.settings.public());
+  handle('settings:save', (_e, raw: unknown) => {
+    const patch = sanitizeSettingsPatch(raw, PROVIDERS, ROUTING_MODES) as SettingsPatch;
     core.settings.update(patch);
     core.router.resetCooldowns();
     if (patch.startWithWindows !== undefined) applyLoginItem(patch.startWithWindows);
@@ -675,8 +838,8 @@ app.whenReady().then(() => {
     if (patch.phoneEnabled === false) core.phone.stop();
     return core.settings.public();
   });
-  ipcMain.handle('settings:test', async (_e, p: ProviderId) => {
-    if (!PROVIDERS.includes(p)) throw new Error('Unknown provider');
+  handle('settings:test', async (_e, raw: unknown) => {
+    const p = asEnum(raw, PROVIDERS, 'provider') as ProviderId;
     const key = core.settings.getKey(p);
     if (!key) return { ok: false, message: 'No key saved.' };
     const model = core.settings.models().filter((m) => m.provider === p).sort((a, b) => a.inputPrice - b.inputPrice)[0];
@@ -688,7 +851,7 @@ app.whenReady().then(() => {
       return { ok: false, message: `${e.kind ?? 'error'}: ${e.message}` };
     }
   });
-  ipcMain.handle('email:test', async () => {
+  handle('email:test', async () => {
     try {
       return { ok: true, message: await core.mail.test() };
     } catch (e: any) {
@@ -697,45 +860,133 @@ app.whenReady().then(() => {
     }
   });
 
-  ipcMain.handle('usage:get', () => ({ ledger: core.ledger.snapshot(), health: core.router.health() }));
+  handle('usage:get', () => ({ ledger: core.ledger.snapshot(), health: core.router.health() }));
 
-  ipcMain.handle('jobs:list', () => core.jobs.list());
-  ipcMain.handle('jobs:cancel', (_e, id: string) => core.jobs.cancel(String(id)));
-  ipcMain.handle('jobs:open', (_e, id: string) => {
-    const j = core.jobs.get(String(id));
+  handle('jobs:list', () => core.jobs.list());
+  handle('jobs:cancel', (_e, id: unknown) => core.jobs.cancel(asString(id, 'id', 200)));
+  handle('jobs:open', (_e, id: unknown) => {
+    const j = core.jobs.get(asString(id, 'id', 200));
     return j?.output ? shell.openPath(j.output) : 'No output yet.';
   });
 
-  ipcMain.handle('memory:list', () => core.memory.all());
-  ipcMain.handle('memory:delete', (_e, id: string) => core.memory.remove(String(id)));
-  ipcMain.handle('memory:add', (_e, m: { kind: MemoryKind; name: string; details?: string; phone?: string; email?: string }) =>
-    core.memory.upsert(m.kind, String(m.name), { details: m.details, phone: m.phone, email: m.email }));
+  handle('memory:list', () => core.memory.all());
+  handle('memory:delete', (_e, id: unknown) => core.memory.remove(asString(id, 'id', 200)));
+  handle('memory:add', (_e, m: any) => {
+    if (!m || typeof m !== 'object') throw new Error('Invalid memory item.');
+    const opt = (v: unknown, name: string) => (v === undefined || v === null ? undefined : asString(v, name, 4000));
+    return core.memory.upsert(asString(m.kind, 'kind', 40) as MemoryKind, asString(m.name, 'name', 200), { details: opt(m.details, 'details'), phone: opt(m.phone, 'phone'), email: opt(m.email, 'email') });
+  });
 
-  ipcMain.handle('folder:open', (_e, which: 'reports' | 'projects' | 'home') =>
-    shell.openPath(path.join(core.host.workDir, which === 'reports' ? 'Reports' : which === 'projects' ? 'Projects' : '')));
-  ipcMain.handle('window:hide', () => win?.hide());
-  ipcMain.handle('window:show', () => { win?.show(); win?.focus(); });
-  ipcMain.handle('window:pin', (_e, on: boolean) => win?.setAlwaysOnTop(!!on));
-  ipcMain.handle('app:info', () => ({ version: app.getVersion(), hotkey: HOTKEY.replace('CommandOrControl', 'Ctrl'), packaged: app.isPackaged, persona: core.personas.active() }));
+  handle('folder:open', (_e, which: unknown) => {
+    const w = asEnum(which, ['reports', 'projects', 'home'] as const, 'folder');
+    return shell.openPath(path.join(core.host.workDir, w === 'reports' ? 'Reports' : w === 'projects' ? 'Projects' : ''));
+  });
+  // Open something the phone shared. Only items really in the phone inbox; files are revealed in
+  // Explorer rather than launched, so a shared program can never run from a single click.
+  handle('phone:openShared', (_e, target: unknown) => {
+    const t = asString(target, 'target', 4000);
+    const items = core.phone.sharedInbox?.(30) ?? [];
+    const hit = items.find((i) => i.file === t || i.url === t);
+    if (!hit) return false;
+    if (hit.file === t) { shell.showItemInFolder(t); return true; }
+    if (isSafeExternalUrl(t)) { shell.openExternal(t).catch(() => {}); return true; }
+    return false;
+  });
+  handle('window:hide', () => win?.hide());
+  handle('window:show', () => showWindow());
+  handle('window:pin', (_e, on: unknown) => win?.setAlwaysOnTop(!!on));
+  handle('app:info', () => ({ version: app.getVersion(), hotkey: HOTKEY.replace('CommandOrControl', 'Ctrl'), packaged: app.isPackaged, persona: core.personas.active(), logFile: log.file, listeningPaused }));
+
+  // Listening pause (tray + HUD share this state; the HUD stops its wake-word loop while paused).
+  handle('listening:get', () => listeningPaused);
+  handle('listening:set', (_e, paused: unknown) => { setListeningPaused(!!paused); return listeningPaused; });
+  handle('log:open', () => shell.openPath(path.dirname(log.file)));
+  handle('log:write', (_e, level: unknown, message: unknown) => {
+    const lvl = asEnum(level, ['info', 'warn', 'error'] as const, 'level');
+    log.log(lvl, `[renderer] ${asString(message, 'message', 4000)}`);
+  });
+
+  // ── updates ──
+  const updater = new Updater({
+    currentVersion: app.getVersion(),
+    tempDir: path.join(app.getPath('temp'), 'BlueRed-update'),
+    onProgress: (p: UpdateProgress) => { send('update:progress', p); if (p.state === 'error') log.warn(`update: ${p.message}`); },
+    launch: (file, args) => {
+      log.info(`launching installer ${file} ${args.join(' ')}`);
+      const child = spawn(file, args, { detached: true, stdio: 'ignore' });
+      child.on('error', (e) => log.error('installer failed to start', e));
+      child.unref();
+    },
+  });
+  let pendingUpdate: { version: string } | null = null;
+  const checkForUpdate = async (silent: boolean) => {
+    try {
+      const info = await updater.check();
+      log.info(`update check: current ${info.currentVersion}, latest ${info.latestVersion}, available=${info.available}`);
+      if (info.available) {
+        const announce = pendingUpdate?.version !== info.latestVersion;
+        pendingUpdate = { version: info.latestVersion };
+        refreshTray();
+        if (announce) send('update:available', info);
+        if (announce && silent) core.host.notify('BlueRed update available', `Version ${info.latestVersion} is ready to download.`);
+      }
+      return info;
+    } catch (e) {
+      log.warn('update check failed', e);
+      if (!silent) throw e;
+      return null;
+    }
+  };
+  const installUpdate = async (silentInstall: boolean): Promise<{ ok: boolean; message: string }> => {
+    const status = updater.status();
+    if (!status.downloaded) return { ok: false, message: 'Download the update first.' };
+    const opts = { type: 'question' as const, buttons: ['Install and restart', 'Later'], defaultId: 0, cancelId: 1, title: 'BlueRed update', message: `Install BlueRed ${status.downloaded} now?`, detail: 'BlueRed will close while the installer runs.' };
+    const r = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts);
+    if (r.response !== 0) return { ok: false, message: 'Update postponed.' };
+    if (!updater.install({ silent: silentInstall })) return { ok: false, message: 'The downloaded installer is missing — download it again.' };
+    quitting = true;
+    setTimeout(() => app.quit(), 400);
+    return { ok: true, message: 'Installing…' };
+  };
+  handle('update:check', async () => checkForUpdate(false));
+  handle('update:download', async () => {
+    try { return { ok: true, file: await updater.download() }; } catch (e) { return { ok: false, message: (e as Error).message }; }
+  });
+  handle('update:install', async (_e, opts: unknown) => installUpdate(!!(opts && typeof opts === 'object' && (opts as any).silent)));
+  handle('update:status', () => updater.status());
+  trayExtras = () => [
+    pendingUpdate
+      ? { label: `Install update ${pendingUpdate.version}…`, click: async () => { try { await updater.download(); await installUpdate(false); } catch (e) { dialog.showErrorBox('BlueRed update', (e as Error).message); } } }
+      : { label: 'Check for updates', click: async () => {
+        try {
+          const info = await checkForUpdate(false);
+          if (info && !info.available) dialog.showMessageBox({ type: 'info', title: 'BlueRed', message: `You have the latest version (${info.currentVersion}).` });
+        } catch (e) { dialog.showErrorBox('BlueRed update', (e as Error).message); }
+      } },
+    { label: 'Open reports folder', click: () => shell.openPath(path.join(core.host.workDir, 'Reports')) },
+    { label: 'Open log folder', click: () => shell.openPath(path.dirname(log.file)) },
+  ];
+  if (app.isPackaged) {
+    setTimeout(() => checkForUpdate(true), 30_000).unref();
+    setInterval(() => checkForUpdate(true), 6 * 3600_000).unref();
+  }
 
   createWindow(process.argv.includes('--hidden'));
+  input.warm();
 
   const icon = nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
-  tray.setToolTip('BlueRed');
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Show BlueRed', click: () => toggleWindow() },
-    { label: 'Start listening', click: () => toggleWindow(true) },
-    { label: 'Open reports folder', click: () => shell.openPath(path.join(core.host.workDir, 'Reports')) },
-    { type: 'separator' },
-    { label: 'Quit', click: () => { quitting = true; app.quit(); } },
-  ]));
+  refreshTray();
   tray.on('click', () => toggleWindow());
 
-  if (!globalShortcut.register(HOTKEY, () => toggleWindow(true))) console.warn(`Hotkey ${HOTKEY} is taken by another app.`);
+  if (!globalShortcut.register(HOTKEY, () => toggleWindow(true))) log.warn(`Hotkey ${HOTKEY} is taken by another app.`);
 
-  app.on('second-instance', () => toggleWindow());
-  app.on('before-quit', () => { quitting = true; core.scheduler.stop(); core.phone.stop(); input.dispose(); });
+  app.on('second-instance', () => showWindow());
+  app.on('before-quit', () => { quitting = true; core.scheduler.stop(); core.phone.stop(); input.dispose(); log.info('quitting'); });
+}).catch((e) => {
+  log.error('startup failed', e);
+  dialog.showErrorBox('BlueRed could not start', `${formatError(e).slice(0, 800)}\n\nLog: ${log.file}`);
+  app.exit(1);
 });
 
 app.on('will-quit', () => globalShortcut.unregisterAll());

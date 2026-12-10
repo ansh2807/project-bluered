@@ -3,31 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <meta name="color-scheme" content="light dark" />
   <title>BlueRed Whiteboard</title>
   <link rel="stylesheet" href="board.css" />
 </head>
 <body>
   <header>
-    <div class="brand"><span class="logo"><i class="b"></i><i class="r"></i></span><b id="title">Whiteboard</b></div>
-    <div class="controls">
-      <span id="stepInfo"></span>
-      <button id="prev" title="Previous step">◀</button>
-      <button id="pause" title="Pause / play">❚❚</button>
-      <button id="next" title="Next step">▶</button>
-      <button id="close" title="Close">✕</button>
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><i class="b"></i><i class="r"></i></span>
+      <div class="titles"><small>Whiteboard</small><b id="title">Ready when you are</b></div>
     </div>
+    <ol class="steps" id="steps" aria-label="Lesson steps"></ol>
+    <div class="controls" role="toolbar" aria-label="Lesson controls">
+      <span id="stepInfo" aria-live="polite"></span>
+      <button id="prev" title="Previous step (←)" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button id="pause" class="play" title="Pause / play (Space)" aria-label="Pause" aria-pressed="false"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+      <button id="next" title="Next step (→)" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="theme" title="Light / dark (T)" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+      <button id="close" title="Close" aria-label="Close whiteboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="progress" aria-hidden="true"><i id="progress"></i></div>
   </header>
   <main>
-    <svg id="board" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
-      <defs>
-        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke" /></marker>
-        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04" /></pattern>
-      </defs>
-      <rect width="1000" height="600" fill="url(#grid)" />
-      <g id="ink"></g>
-    </svg>
+    <div class="paper">
+      <svg id="board" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="title">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke" /></marker>
+          <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.5" class="grid-dot" /></pattern>
+        </defs>
+        <rect width="1000" height="600" fill="url(#grid)" />
+        <g id="ink"></g>
+      </svg>
+      <div class="empty" id="empty"><span class="logo big" aria-hidden="true"><i class="b"></i><i class="r"></i></span><p>Ask BlueRed to explain something on the whiteboard.</p></div>
+    </div>
   </main>
-  <footer id="caption"></footer>
+  <footer>
+    <div class="caption-card"><span class="voice" aria-hidden="true"><i></i><i></i><i></i><i></i></span><p id="caption" aria-live="polite"></p></div>
+  </footer>
   <script src="board.js"></script>
 </body>
 </html>

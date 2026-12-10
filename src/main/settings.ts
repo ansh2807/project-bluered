@@ -84,15 +84,52 @@ export class SettingsStore {
   constructor(dir: string) {
     this.file = path.join(dir, 'settings.json');
     this.data = defaults();
-    try {
-      const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-      this.data = { ...this.data, ...raw, providers: { ...this.data.providers, ...raw.providers } };
-    } catch { /* first run */ }
+    let text: string | null = null;
+    try { text = fs.readFileSync(this.file, 'utf8'); } catch { /* first run */ }
+    if (text !== null) {
+      try {
+        const raw = JSON.parse(text);
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not an object');
+        this.data = { ...this.data, ...raw, providers: { ...this.data.providers, ...(raw.providers ?? {}) } };
+      } catch {
+        // Keep the damaged file instead of silently overwriting the user's keys on the next save.
+        try { fs.copyFileSync(this.file, `${this.file}.corrupt-${Date.now()}`); } catch { /* best effort */ }
+      }
+    }
+    this.migrateSecrets();
   }
 
+  /** Secrets saved as raw: (encryption was unavailable then) are re-saved encrypted once it is available. */
+  private migrateSecrets() {
+    try {
+      if (!safeStorage?.isEncryptionAvailable()) return;
+    } catch { return; }
+    let changed = false;
+    const fix = (v: string | undefined) => {
+      if (!v?.startsWith('raw:')) return v;
+      changed = true;
+      return this.encrypt(v.slice(4));
+    };
+    for (const p of PROVIDERS) if (this.data.providers[p]) this.data.providers[p].key = fix(this.data.providers[p].key);
+    if (this.data.email) this.data.email.password = fix(this.data.email.password);
+    if (this.data.youtube) {
+      this.data.youtube.clientSecret = fix(this.data.youtube.clientSecret);
+      this.data.youtube.refreshToken = fix(this.data.youtube.refreshToken);
+    }
+    if (changed) { try { this.persist(); } catch { /* retried on next save */ } }
+  }
+
+  /** Atomic write: a crash mid-save can never leave a half-written settings.json. */
   private persist() {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2));
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+    fs.renameSync(tmp, this.file);
+  }
+
+  /** True when at least one AI provider has a key (stored or from the environment). */
+  hasAnyKey(): boolean {
+    return PROVIDERS.some((p) => !!this.getKey(p));
   }
 
   private encrypt(key: string): string {

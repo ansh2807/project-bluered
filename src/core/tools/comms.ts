@@ -14,14 +14,34 @@ function resolvePhone(to: string, ctx: ToolContext): { phone?: string; name: str
 
 function resolveEmail(to: string, ctx: ToolContext): { email?: string; name: string; error?: string } {
   const raw = to.trim();
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return { email: raw, name: raw };
+  if (/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(raw)) return { email: raw, name: raw };
+  if (/[,;]/.test(raw) && raw.includes('@')) return { name: raw, error: 'Send to one address at a time.' };
   const p = ctx.memory.findPerson(raw);
   if (!p) return { name: raw, error: `I don't have a contact called "${raw}".` };
   if (!p.email) return { name: p.name, error: `I know ${p.name} but don't have their email address yet.` };
   return { email: p.email, name: p.name };
 }
 
-/** Bring WhatsApp Desktop to the front and press Enter in the chat it just opened. */
+/** How long WhatsApp Desktop needs to open a chat / attach a pasted file (tests shorten these). */
+export const WA_TIMING = { openChatMs: 2500, attachMs: 2200, retryMs: 800 };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Focus WhatsApp Desktop through the native input helper (works with the Windows 11
+ * "WhatsApp.Root" process and the foreground lock, unlike WScript AppActivate), retrying
+ * while the chat opens. Returns false if the window never appeared.
+ */
+async function focusWhatsApp(ctx: ToolContext): Promise<boolean> {
+  const input = ctx.host.input!;
+  for (let i = 0; i < 3; i++) {
+    const r = await input({ op: 'window', action: 'focus', title: 'WhatsApp' });
+    if (!/^no window|^err/i.test(r.trim())) return true;
+    await sleep(WA_TIMING.retryMs);
+  }
+  return false;
+}
+
+/** Legacy fallback when the native helper is unavailable: bring WhatsApp to the front and press Enter. */
 const PRESS_SEND = `
 Start-Sleep -Milliseconds 2500
 $w = New-Object -ComObject WScript.Shell
@@ -44,12 +64,18 @@ export const commsTools: Tool[] = [
       const r = resolvePhone(str(a.to), ctx);
       if (r.error) return r.error;
       const message = str(a.message);
+      if (!message.trim() && !a.draft_only) return 'The message is empty.';
       const ok = await ctx.host.confirm(`${a.draft_only ? 'Open a WhatsApp draft' : 'Send this WhatsApp message'} to ${r.name} (+${r.phone})?\n\n"${message}"`);
       if (!ok) return 'The user cancelled the message.';
       await ctx.host.openExternal(`whatsapp://send?phone=${r.phone}&text=${encodeURIComponent(message)}`);
       if (a.draft_only) return `Opened a draft to ${r.name} in WhatsApp.`;
-      const res = await ctx.host.powershell(PRESS_SEND);
-      return res.stdout.includes('sent')
+      let sent: boolean;
+      if (ctx.host.input) {
+        await sleep(WA_TIMING.openChatMs);
+        sent = await focusWhatsApp(ctx);
+        if (sent) await ctx.host.input({ op: 'keys', combo: 'enter' });
+      } else sent = (await ctx.host.powershell(PRESS_SEND)).stdout.includes('sent');
+      return sent
         ? `Sent to ${r.name} on WhatsApp.`
         : `Opened the chat with ${r.name}, but couldn't focus WhatsApp to press send. The message is typed in — press Enter there.`;
     },
@@ -86,9 +112,12 @@ export const commsTools: Tool[] = [
       if (!ctx.mail.configured()) return 'Email isn\'t set up yet. Add your address and app password in Settings → Email.';
       const r = resolveEmail(str(a.to), ctx);
       if (r.error) return r.error;
-      const ok = await ctx.host.confirm(`Send this email?\n\nTo: ${r.name}${r.name !== r.email ? ` <${r.email}>` : ''}\nSubject: ${str(a.subject)}\n\n${str(a.body).slice(0, 1500)}`);
+      // Subjects are single-line: a CR/LF would let text inject extra mail headers.
+      const subject = str(a.subject).replace(/[\r\n]+/g, ' ').trim();
+      const body = str(a.body);
+      const ok = await ctx.host.confirm(`Send this email?\n\nTo: ${r.name}${r.name !== r.email ? ` <${r.email}>` : ''}\nSubject: ${subject}\n\n${body.slice(0, 1500)}${body.length > 1500 ? `\n… (${body.length - 1500} more characters)` : ''}`);
       if (!ok) return 'The user cancelled the email.';
-      return ctx.mail.send(r.email!, str(a.subject), str(a.body));
+      return ctx.mail.send(r.email!, subject, body);
     },
   },
 
@@ -101,11 +130,22 @@ export const commsTools: Tool[] = [
       const r = resolvePhone(str(a.to), ctx);
       if (r.error) return r.error;
       const file = resolveUserPath(str(a.path), ctx.host);
+      const fsp = await import('node:fs/promises');
+      if (!(await fsp.stat(file).then((s) => s.isFile(), () => false))) return `${file} does not exist. Use search_files to find it.`;
       if (!(await ctx.host.confirm(`Send this file to ${r.name} (+${r.phone}) on WhatsApp?\n\n${file}${a.caption ? `\n\nCaption: ${a.caption}` : ''}`))) return 'The user cancelled.';
       await ctx.host.openExternal(`whatsapp://send?phone=${r.phone}${a.caption ? `&text=${encodeURIComponent(str(a.caption))}` : ''}`);
       // Put the file on the clipboard as a file drop, paste it into the chat, then send.
+      if (ctx.host.input) {
+        await ctx.host.powershell('Set-Clipboard -LiteralPath $env:BR_FILE', { BR_FILE: file });
+        await sleep(WA_TIMING.openChatMs);
+        if (!(await focusWhatsApp(ctx))) return `Opened the chat with ${r.name} and copied the file — press Ctrl+V and Enter in WhatsApp.`;
+        await ctx.host.input({ op: 'keys', combo: 'ctrl+v' });
+        await sleep(WA_TIMING.attachMs);
+        await ctx.host.input({ op: 'keys', combo: 'enter' });
+        return `Sent ${file.split(/[\\/]/).pop()} to ${r.name}.`;
+      }
       const res = await ctx.host.powershell(`
-Set-Clipboard -Path $env:BR_FILE
+Set-Clipboard -LiteralPath $env:BR_FILE
 Start-Sleep -Milliseconds 2500
 $w = New-Object -ComObject WScript.Shell
 $ok = $w.AppActivate('WhatsApp')
@@ -155,7 +195,7 @@ if ($ok) { 'sent' } else { 'nofocus' }`, { BR_FILE: file });
       const m = list[0];
       if (!m) return 'I couldn\'t find that email.';
       const addr = m.from.match(/<([^>]+)>/)?.[1] ?? m.from.trim();
-      const subject = /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`;
+      const subject = (/^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`).replace(/[\r\n]+/g, ' ');
       if (!(await ctx.host.confirm(`Reply to ${m.from}?\nSubject: ${subject}\n\n${str(a.body).slice(0, 1500)}`))) return 'The user cancelled the reply.';
       return ctx.mail.send(addr, subject, str(a.body));
     },

@@ -29,6 +29,7 @@ const api = {
   pin: (on: boolean) => ipcRenderer.invoke('window:pin', on),
   info: () => ipcRenderer.invoke('app:info'),
   onEvent: on('agent:event'),
+  onDelta: on('agent:delta'),
   onSpeak: on('speak'),
   onListen: on('hotkey:listen'),
   onReminder: on('reminder'),
@@ -38,6 +39,8 @@ const api = {
   uiRespond: (id: string, ok: boolean, data: unknown) => ipcRenderer.invoke('ui:response', id, ok, data),
   recChunk: (data: ArrayBuffer) => ipcRenderer.invoke('rec:chunk', data),
   onPairing: on('phone:pairing'),
+  onPhoneShared: on('phone:shared'),
+  openShared: (target: string) => ipcRenderer.invoke('phone:openShared', target),
   onViewing: on('phone:viewing'),
   onPersona: on('persona'),
   onRecState: on('rec:state'),
@@ -51,6 +54,22 @@ const api = {
   onBoard: on('board'),
   boardReady: () => ipcRenderer.invoke('board:ready'),
   onWakeProgress: on('wake:progress'),
+
+  // ── added by Platform (all optional for the HUD to adopt) ──
+  // Updates: check → download (progress events) → install (main shows a native confirm, then quits).
+  checkForUpdate: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: (opts?: { silent?: boolean }) => ipcRenderer.invoke('update:install', opts),
+  updateStatus: () => ipcRenderer.invoke('update:status'),
+  onUpdateProgress: on('update:progress'),
+  onUpdateAvailable: on('update:available'),
+  // Listening pause (also toggled from the tray menu).
+  getListeningPaused: () => ipcRenderer.invoke('listening:get'),
+  setListeningPaused: (paused: boolean) => ipcRenderer.invoke('listening:set', paused),
+  onListeningPaused: on('listening:paused'),
+  // Diagnostics: write to / open the rotating log in userData/logs.
+  log: (level: 'info' | 'warn' | 'error', message: string) => ipcRenderer.invoke('log:write', level, String(message).slice(0, 4000)),
+  openLogFolder: () => ipcRenderer.invoke('log:open'),
 };
 
 contextBridge.exposeInMainWorld('bluered', api);
