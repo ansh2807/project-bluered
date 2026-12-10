@@ -16,13 +16,19 @@ export interface StoredSettings {
   wakeWord: boolean;
   startWithWindows: boolean;
   email?: { address: string; password?: string; imapHost: string; imapPort: number; smtpHost: string; smtpPort: number };
+  persona: string;
+  phoneEnabled: boolean;
+  youtube?: { clientId: string; clientSecret?: string; refreshToken?: string };
+  /** Small free-form preferences tools can read/write (city, etc.). */
+  prefs: Record<string, string>;
   providers: Record<ProviderId, StoredProvider>;
   /** Overrides the built-in catalog when present (edited in Settings → Models). */
   models?: ModelInfo[];
 }
 
 /** What the renderer is allowed to see — never the raw keys. */
-export interface PublicSettings extends Omit<StoredSettings, 'providers' | 'models' | 'email'> {
+export interface PublicSettings extends Omit<StoredSettings, 'providers' | 'models' | 'email' | 'youtube'> {
+  youtube: { clientId: string; hasSecret: boolean; linked: boolean } | null;
   email: { address: string; hasPassword: boolean; imapHost: string; smtpHost: string } | null;
   providers: Record<ProviderId, { hasKey: boolean; keyHint: string; fromEnv: boolean; monthlyBudgetUsd: number; freeTier: boolean }>;
   models: ModelInfo[];
@@ -36,6 +42,10 @@ export interface SettingsPatch {
   wakeWord?: boolean;
   startWithWindows?: boolean;
   email?: { address?: string; password?: string; imapHost?: string; smtpHost?: string } | null;
+  persona?: string;
+  phoneEnabled?: boolean;
+  youtube?: { clientId?: string; clientSecret?: string; unlink?: boolean } | null;
+  prefs?: Record<string, string>;
   providers?: Partial<Record<ProviderId, { key?: string; monthlyBudgetUsd?: number; freeTier?: boolean }>>;
   models?: ModelInfo[] | null;
 }
@@ -48,6 +58,9 @@ const defaults = (): StoredSettings => ({
   voiceReplies: true,
   wakeWord: false,
   startWithWindows: true,
+  persona: 'blue',
+  phoneEnabled: false,
+  prefs: {},
   providers: {
     openai: { monthlyBudgetUsd: 5, freeTier: false },
     gemini: { monthlyBudgetUsd: 5, freeTier: false },
@@ -107,6 +120,27 @@ export class SettingsStore {
     return this.data.models?.length ? this.data.models : DEFAULT_MODELS;
   }
 
+  youtubeCreds() {
+    const y = this.data.youtube;
+    const clientSecret = this.decrypt(y?.clientSecret);
+    return y?.clientId && clientSecret ? { clientId: y.clientId, clientSecret, refreshToken: this.decrypt(y.refreshToken) } : null;
+  }
+
+  saveYoutubeRefresh(token: string) {
+    if (!this.data.youtube) return;
+    this.data.youtube.refreshToken = this.encrypt(token);
+    this.persist();
+  }
+
+  pref(key: string): string | undefined {
+    return this.data.prefs?.[key];
+  }
+
+  setPref(key: string, value: string) {
+    this.data.prefs = { ...this.data.prefs, [key]: value };
+    this.persist();
+  }
+
   mailConfig(): MailConfig | null {
     const e = this.data.email;
     const password = this.decrypt(e?.password);
@@ -121,9 +155,10 @@ export class SettingsStore {
   }
 
   public(): PublicSettings {
-    const { providers, models: _m, email, ...rest } = this.data;
+    const { providers, models: _m, email, youtube, ...rest } = this.data;
     return {
       ...rest,
+      youtube: youtube ? { clientId: youtube.clientId, hasSecret: !!this.decrypt(youtube.clientSecret), linked: !!this.decrypt(youtube.refreshToken) } : null,
       email: email ? { address: email.address, hasPassword: !!this.decrypt(email.password), imapHost: email.imapHost, smtpHost: email.smtpHost } : null,
       models: this.models(),
       providers: Object.fromEntries(
@@ -143,6 +178,18 @@ export class SettingsStore {
     if (patch.pinnedModel !== undefined) this.data.pinnedModel = patch.pinnedModel || undefined;
     if (patch.models !== undefined) this.data.models = patch.models ?? undefined;
     if (patch.wakeWord !== undefined) this.data.wakeWord = patch.wakeWord;
+    if (patch.persona) this.data.persona = patch.persona;
+    if (patch.phoneEnabled !== undefined) this.data.phoneEnabled = patch.phoneEnabled;
+    if (patch.prefs) this.data.prefs = { ...this.data.prefs, ...patch.prefs };
+    if (patch.youtube === null || patch.youtube?.unlink) { if (this.data.youtube) this.data.youtube.refreshToken = undefined; }
+    if (patch.youtube?.clientId !== undefined || patch.youtube?.clientSecret) {
+      const cur = this.data.youtube ?? { clientId: '' };
+      this.data.youtube = {
+        ...cur,
+        clientId: patch.youtube.clientId?.trim() ?? cur.clientId,
+        clientSecret: patch.youtube.clientSecret?.trim() ? this.encrypt(patch.youtube.clientSecret.trim()) : cur.clientSecret,
+      };
+    }
     if (patch.startWithWindows !== undefined) this.data.startWithWindows = patch.startWithWindows;
     if (patch.email === null) this.data.email = undefined;
     else if (patch.email) {

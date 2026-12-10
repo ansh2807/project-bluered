@@ -14,6 +14,7 @@
         <span class="name">Blue<em>Red</em></span>
         <button class="chip" id="modeChip" title="Routing mode — click to change">Balanced</button>
         <span class="wake-dot hidden" id="wakeDot" title="Listening for “Hey BlueRed”"></span>
+        <span class="rec-dot hidden" id="recDot">REC</span>
       </div>
       <div class="actions">
         <button class="icon" id="btnNew" title="New chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -26,6 +27,7 @@
       </div>
     </header>
 
+    <div class="view-banner hidden" id="viewBanner">Your phone is viewing this screen</div>
     <main id="chat" class="chat">
       <div class="welcome" id="welcome">
         <div class="orb"><i class="b"></i><i class="r"></i></div>
@@ -68,6 +70,7 @@
         <label class="toggle"><input type="checkbox" id="setWake" /><span>Wake word “Hey BlueRed” (runs offline)</span></label>
         <small id="wakeStatus" class="fine"></small>
         <label class="toggle"><input type="checkbox" id="setAutostart" /><span>Start BlueRed with Windows</span></label>
+        <div class="field"><span>Personality</span><div class="seg" id="setPersona"></div><small id="personaHelp"></small></div>
 
         <h3>AI providers</h3>
         <div id="providerCards"></div>
@@ -78,8 +81,35 @@
           <div class="card-head"><small class="fine">Gmail: turn on 2-step verification, then create an <a href="https://myaccount.google.com/apppasswords" target="_blank">app password</a>.</small><button class="small-btn" id="btnTestEmail">Test</button></div>
           <div class="test-result" id="emailResult"></div>
         </div>
+        <h3>Phone</h3>
+        <div class="card">
+          <label class="toggle"><input type="checkbox" id="setPhone" /><span>Phone companion (same Wi-Fi)</span></label>
+          <div id="phoneList" class="fine"></div>
+          <button class="small-btn" id="btnPair">Pair a phone</button>
+        </div>
+        <h3>YouTube</h3>
+        <div class="card">
+          <input type="text" id="setYtId" placeholder="OAuth client ID (Desktop app)" autocomplete="off" />
+          <input type="password" id="setYtSecret" placeholder="Client secret" autocomplete="off" />
+          <div class="card-head"><small class="fine">Google Cloud Console → enable YouTube Data API v3 → OAuth client ID (Desktop app).</small><button class="small-btn" id="btnYt">Connect</button></div>
+          <div class="test-result" id="ytResult"></div>
+        </div>
         <button class="primary" id="btnSaveSettings">Save settings</button>
         <p class="fine">Keys are encrypted with Windows' secure storage and only ever sent to their own provider.</p>
+      </div>
+    </section>
+
+    <!-- Phone pairing card -->
+    <section class="panel hidden" id="pairCard">
+      <div class="panel-head"><h2>Pair your phone</h2><button class="icon close" id="pairClose">✕</button></div>
+      <div class="panel-body pair-body">
+        <ol class="fine steps-list">
+          <li>Phone on the same Wi-Fi. Open <b id="pairCa"></b> and install the BlueRed certificate (one time).</li>
+          <li>Scan this code with the phone camera:</li>
+        </ol>
+        <img id="pairQr" class="qr" alt="Pairing QR code" />
+        <p class="fine center">or enter PIN <b class="pin" id="pairPin"></b> in the phone app</p>
+        <p class="fine center">Approve the phone on this PC when asked. The code expires in 10 minutes.</p>
       </div>
     </section>
 

@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-3b82f6?style=for-the-badge&logo=windows11&logoColor=white&labelColor=0b0d14" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Electron-45-8b5cf6?style=for-the-badge&logo=electron&logoColor=white&labelColor=0b0d14" alt="Electron 45">
   <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=0b0d14" alt="TypeScript">
-  <img src="https://img.shields.io/badge/tests-28%20passing-34d399?style=for-the-badge&labelColor=0b0d14" alt="28 tests passing">
+  <img src="https://img.shields.io/badge/tests-50%20passing-34d399?style=for-the-badge&labelColor=0b0d14" alt="50 tests passing">
   <img src="https://img.shields.io/badge/wake%20word-offline-ef4444?style=for-the-badge&labelColor=0b0d14" alt="Offline wake word">
 </p>
 
@@ -82,20 +82,25 @@ Pick **Cheapest**, **Balanced** or **Quality** from the title bar, or pin one mo
 </p>
 
 <details>
-<summary><b>Every tool BlueRed can call</b> <sub>(click to expand)</sub></summary>
+<summary><b>All 150+ tools BlueRed can call</b> <sub>(click to expand)</sub></summary>
 <br>
 
-| Area | Tools |
+| Area | What you can say / what it does |
 |---|---|
-| **PC** | open any app · play/pause/next/previous · volume · mute · brightness · system status · lock / sleep / restart / shutdown *(always asks first)* |
-| **Files** | search your folders by name · open · list · read · write *(asks before overwriting)* |
-| **Web** | open sites & YouTube · web search with sources · read any page |
-| **Screen** | screenshot → best vision model → answer |
-| **WhatsApp** | send to saved contacts or numbers through WhatsApp Desktop *(shows the message, waits for Allow)* |
-| **Email** | check unread · search · read · send via Gmail / Outlook / Yahoo app password *(full preview before sending)* |
-| **Agents** | `start_research` → cited HTML + Markdown report in `~/BlueRed/Reports` · `start_coding_project` → working project in `~/BlueRed/Projects` |
-| **Memory** | remember · recall · forget people, numbers, preferences, projects |
-| **Everyday** | reminders that survive restarts · clipboard · date & time |
+| **PC control** | open/close apps · type text · press any shortcut · *“click the blue Submit button”* (finds it on screen) · mouse move/scroll · minimize / maximize / switch windows · browser tabs · volume · brightness · media keys · wallpaper · lock / sleep / restart / shutdown *(asks first)* · hardware info (GPU, disks, temps) · run Python scripts *(asks first)* |
+| **Files** | search · open · read · write · copy · move · rename · Recycle Bin delete *(asks)* · undo · zip / unzip · tidy a folder by type · batch rename with preview · find duplicates · folder sizes · clean temp files · clipboard history (passwords never kept) |
+| **Documents** | real **Word**, **Excel** and **PDF** files · edit existing workbooks · ATS-friendly **résumé** (Word + PDF) · index a whole folder (PDF/Word/Excel/PowerPoint) and *ask questions across it* with sources |
+| **Vision** | what’s on screen · read screen text (OCR) · explain a chart/diagram · *“tell me when the download finishes”* (watches the screen) · live commentary co-host · webcam: *“what am I holding?”* |
+| **People** | *“this is Alex, remember him”* → recognises faces later · contacts with phone/email · long-term memory |
+| **Voice guardian** | learns your voice · when armed, other voices get **guest mode** (no messages, email, files, power, memory) · *“who spoke while I was away?”* |
+| **WhatsApp** | send messages and **files** · read unread chats · open a chat to call — every send asks first |
+| **Email** | check / search / read · reply to the latest · send · empty junk · **expenses from bank alerts** → “how much did I spend on food this month?” |
+| **Creator** | screen recording with system audio + mic · pause / resume · **YouTube**: link channel, stats & growth, recent uploads, comment sentiment, upload videos |
+| **Whiteboard** | *“explain how a transformer works, draw it”* → animated whiteboard lesson, narrated step by step · save as PNG |
+| **Agents** | background **research** → cited HTML report · background **coding** → working project · parallel helper agents |
+| **Automation** | reminders & **scheduled actions** (*“every weekday at 9 check my email”*) · **macros**: record once, replay, edit, schedule, export · **skills**: *“learn a skill that…”* → BlueRed writes, dry-runs and versions it · approved **plugins** |
+| **Everyday** | daily **briefing** (weather, schedule, mail, tasks, spending, YouTube) · weather · stock quotes & history · task board · 3 personalities (Blue, Red, Ops) · update checker |
+| **Phone** | pair by QR / PIN → installable phone app: chat & voice, remote control, live screen view with tap-to-click, touchpad, keyboard, file transfer both ways (checksummed), clipboard sync, *“show BlueRed what I see”* camera, **find my phone**, push notifications |
 
 </details>
 
@@ -109,7 +114,7 @@ Pick **Cheapest**, **Balanced** or **Quality** from the title bar, or pin one mo
 build-installer.bat
 ```
 
-This creates `release\BlueRed Setup 1.0.0.exe`, with the offline wake-word model, desktop and Start-menu shortcuts, and an option to start with Windows.
+This creates `release\BlueRed Setup 2.0.0.exe`, with the offline wake-word model, desktop and Start-menu shortcuts, and an option to start with Windows.
 
 **Or run it from source**
 
@@ -127,6 +132,14 @@ On first launch, paste at least one key. More keys give the router more options.
 | Google (Gemini) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
 
 > **Private by design.** The wake word runs on your PC. Keys and passwords are encrypted with Windows secure storage and only ever sent to their own service. Messages, emails, power actions and file overwrites always wait for your approval.
+
+**Optional extras**
+
+- **Phone:** Settings → Phone → *Pair a phone*. On the phone (same Wi-Fi), open the setup link shown, install the BlueRed certificate once, then scan the QR code. Add it to your home screen to use it like an app.
+- **Email:** Settings → Email, with a Gmail / Outlook / Yahoo [app password](https://myaccount.google.com/apppasswords).
+- **YouTube:** in Google Cloud Console enable *YouTube Data API v3*, create an OAuth client ID (*Desktop app*), paste the ID and secret in Settings → YouTube and click Connect.
+- **Wake word:** Settings → *Wake word “Hey BlueRed”*. Runs offline.
+- **Plugins:** drop `.js` files in `~/BlueRed/plugins` and say *“load plugins”*. Each new file asks for approval once.
 
 <img src="assets/divider.svg" width="100%" alt="">
 
@@ -151,13 +164,13 @@ src/
   core/        router, providers, agent loop, tools, jobs, memory (no Electron, fully tested)
   main/        Electron main: app:// protocol, encrypted settings, mail, wake-word model
   renderer/    the HUD + offline wake word (Vosk WASM)
-tests/         28 tests: routing, fallback, budgets, agents, WhatsApp, email, memory
+tests/         50 tests: routing, budgets, agents, scheduler, macros, skills, guardian, documents, phone server…
 ```
 
 | Command | Does |
 |---|---|
 | `npm start` | Build and launch |
-| `npm test` | Run all 28 tests |
+| `npm test` | Run all 50 tests |
 | `npm run dist` | Build the Windows installer |
 | `npm run fetch-model` | Download the offline wake-word model (~41 MB) |
 

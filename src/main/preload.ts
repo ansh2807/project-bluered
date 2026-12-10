@@ -7,7 +7,7 @@ const on = (channel: string) => (cb: (payload: any) => void) => {
 };
 
 const api = {
-  ask: (text: string, images?: { mimeType: string; base64: string }[]) => ipcRenderer.invoke('agent:ask', text, images),
+  ask: (text: string, images?: { mimeType: string; base64: string }[], voiceProfile?: number[]) => ipcRenderer.invoke('agent:ask', text, images, voiceProfile),
   cancel: () => ipcRenderer.invoke('agent:cancel'),
   reset: () => ipcRenderer.invoke('agent:reset'),
   transcribe: (audio: ArrayBuffer, mime: string, seconds: number) => ipcRenderer.invoke('voice:transcribe', audio, mime, seconds),
@@ -33,6 +33,23 @@ const api = {
   onListen: on('hotkey:listen'),
   onReminder: on('reminder'),
   onJob: on('jobs:update'),
+  // UI bridge: main asks the HUD to do something (camera, recorder, commentary) and waits for the answer.
+  onUiRequest: on('ui:request'),
+  uiRespond: (id: string, ok: boolean, data: unknown) => ipcRenderer.invoke('ui:response', id, ok, data),
+  recChunk: (data: ArrayBuffer) => ipcRenderer.invoke('rec:chunk', data),
+  onPairing: on('phone:pairing'),
+  onViewing: on('phone:viewing'),
+  onPersona: on('persona'),
+  onRecState: on('rec:state'),
+  onScheduled: on('scheduled'),
+  phoneStatus: () => ipcRenderer.invoke('phone:status'),
+  phonePair: () => ipcRenderer.invoke('phone:pair'),
+  phoneUnpair: (id: string) => ipcRenderer.invoke('phone:unpair', id),
+  youtubeConnect: () => ipcRenderer.invoke('youtube:connect'),
+  personas: () => ipcRenderer.invoke('personas:list'),
+  // whiteboard window
+  onBoard: on('board'),
+  boardReady: () => ipcRenderer.invoke('board:ready'),
   onWakeProgress: on('wake:progress'),
 };
 

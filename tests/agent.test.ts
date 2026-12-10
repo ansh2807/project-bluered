@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Agent, type AgentEvent } from '../src/core/agent.ts';
-import { JobManager } from '../src/core/jobs.ts';
-import { MemoryStore } from '../src/core/memory.ts';
-import type { MailClient } from '../src/core/tools/types.ts';
+import { baseCtx } from './helpers.ts';
 import { toAnthropicMessages } from '../src/core/providers/anthropic.ts';
 import { toGeminiContents } from '../src/core/providers/gemini.ts';
 import { classifyHttpError } from '../src/core/providers/http.ts';
@@ -92,13 +90,12 @@ function makeAgent(behaviour: Partial<Record<ProviderId, (req: ChatRequest) => C
   const router = new Router(() => ({ models: DEFAULT_MODELS, mode: 'balanced', providers: { openai: enabled, gemini: enabled, anthropic: enabled } }), ledger);
   const agent = new Agent({
     router, ledger, providers, tools, getKey: () => 'k', userName: () => 'Test User',
-    toolCtx: { host, reminders: { add: () => 'r1', list: () => [], cancel: () => true }, memory: new MemoryStore({ load: () => [], save: () => {} }), jobs: new JobManager({ load: () => [], save: () => {} }), mail: noMail },
+    toolCtx: baseCtx(host),
   });
   return { agent, calls, ledger, router, host };
 }
 
 const usage = { inputTokens: 1000, outputTokens: 100 };
-const noMail: MailClient = { configured: () => false, list: async () => [], read: async () => { throw new Error('x'); }, send: async () => 'sent' };
 
 test('agent falls back when a provider is out of credits, then runs tools and answers', async () => {
   let ran = 0;

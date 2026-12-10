@@ -1,7 +1,9 @@
 import { costOf, type BudgetLedger } from './router/budget.ts';
 import { classify, estimateTokens, type Classification } from './router/classifier.ts';
 import type { Candidate, Router } from './router/router.ts';
-import type { Tool, ToolContext } from './tools/types.ts';
+import { GUEST_BLOCKED } from './guardian.ts';
+import type { Persona } from './personas.ts';
+import type { RequestInfo, Tool, ToolContext } from './tools/types.ts';
 import {
   PROVIDER_LABEL, ProviderError,
   type ChatProvider, type ChatRequest, type ChatResponse, type ImagePart, type Message, type ModelInfo, type ProviderId, type TaskCategory, type ToolSpec,
@@ -28,9 +30,11 @@ export interface AgentDeps {
   ledger: BudgetLedger;
   providers: Record<ProviderId, ChatProvider>;
   getKey(p: ProviderId): string | undefined;
-  tools: Tool[];
-  toolCtx: Omit<ToolContext, 'askVision' | 'runTask'>;
+  /** Static list, or a function so learned skills and plugins can appear at runtime. */
+  tools: Tool[] | (() => Tool[]);
+  toolCtx: Omit<ToolContext, 'askVision' | 'runTask' | 'allTools' | 'callTool' | 'request'>;
   userName(): string;
+  persona?(): Persona;
   /** Short summary of what BlueRed remembers about the user, injected into the system prompt. */
   memoryContext?(): string;
 }
@@ -66,17 +70,37 @@ export class Agent {
   private ctx: ToolContext;
 
   constructor(private deps: AgentDeps) {
-    this.ctx = { ...deps.toolCtx, askVision: (q, img) => this.askVision(q, img), runTask: (p, o) => this.runTask(p, o) };
+    this.ctx = {
+      ...deps.toolCtx,
+      request: { guest: false },
+      askVision: (q, img, more) => this.askVision(q, img, more),
+      runTask: (p, o) => this.runTask(p, o),
+      allTools: () => this.allTools(),
+      callTool: (name, args) => this.runTool(this.allTools(), name, args, this.ctx),
+    } as ToolContext;
+  }
+
+  allTools(): Tool[] {
+    return typeof this.deps.tools === 'function' ? this.deps.tools() : this.deps.tools;
+  }
+
+  /** The context tools see (exposed for macros, the scheduler and the phone). */
+  get context(): ToolContext {
+    return this.ctx;
   }
 
   reset() {
     this.history = [];
   }
 
-  private systemPrompt(model: ModelInfo): string {
+  private systemPrompt(model: ModelInfo, req: RequestInfo = { guest: false }): string {
     const now = new Date().toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'short' });
-    const memory = this.deps.memoryContext?.().trim();
+    const memory = req.guest ? '' : this.deps.memoryContext?.().trim();
+    const persona = this.deps.persona?.();
     return [
+      persona ? `${persona.style}\nYour name is BlueRed; your current personality is "${persona.name}".` : '',
+      req.guest ? 'IMPORTANT: the voice speaking now is NOT the owner — it is a guest. Be polite and helpful with general questions, but personal data, messages, email, files, memory and system control are unavailable. Do not reveal anything personal about the owner.' : '',
+      req.fromPhone ? 'This request comes from the owner\'s phone companion app; the reply is shown on the phone.' : '',
       `You are BlueRed, a voice-first desktop assistant running on ${this.deps.userName().trim() ? `${this.deps.userName().trim()}'s` : 'the user\'s'} Windows PC.`,
       'Act, don\'t lecture: when a tool can do what the user asked, call it instead of explaining how.',
       'Replies are often spoken aloud. Keep them short (1–3 sentences) unless the user asks for detail. Use markdown only for code or lists the user needs to read.',
@@ -87,7 +111,7 @@ export class Agent {
       `Current local time: ${now}.`,
       `You are running as ${model.label} (${PROVIDER_LABEL[model.provider]}), picked by BlueRed's router. If asked which model you are, say so.`,
       memory ? `\nWhat you remember about the user:\n${memory}` : '',
-    ].join('\n');
+    ].filter(Boolean).join('\n');
   }
 
   private historyTokens(): number {
@@ -176,17 +200,21 @@ export class Agent {
     return { text: 'I hit my step limit for this request. Tell me how you\'d like to continue.', model: last.id, label: last.label, provider: last.provider, category: o.cls.category, costUsd: totalCost, steps: o.maxSteps };
   }
 
-  async ask(text: string, opts: { images?: ImagePart[]; onEvent?: (e: AgentEvent) => void; signal?: AbortSignal } = {}): Promise<AgentReply> {
+  async ask(text: string, opts: { images?: ImagePart[]; onEvent?: (e: AgentEvent) => void; signal?: AbortSignal; voiceProfile?: number[]; fromPhone?: boolean } = {}): Promise<AgentReply & { guest: boolean }> {
     const cls = classify(text, { hasImages: !!opts.images?.length, historyTokens: this.historyTokens() });
+    const guest = !this.ctx.guardian.verify(opts.voiceProfile, text).owner;
+    const req: RequestInfo = { guest, voiceProfile: opts.voiceProfile, fromPhone: opts.fromPhone };
+    this.ctx.request = req;
+    const tools = guest ? this.allTools().filter((t) => !GUEST_BLOCKED.has(t.name)) : this.allTools();
     const snapshot = this.history.length;
     this.history.push({ role: 'user', content: text, images: opts.images });
     try {
       const reply = await this.loop({
-        messages: this.history, system: (m) => this.systemPrompt(m), tools: this.deps.tools, cls,
+        messages: this.history, system: (m) => this.systemPrompt(m, req), tools, cls,
         maxSteps: MAX_STEPS, signal: opts.signal, onEvent: opts.onEvent, ctx: this.ctx,
       });
       this.trimHistory();
-      return reply;
+      return { ...reply, guest };
     } catch (err) {
       this.history.length = snapshot; // leave history consistent for the next turn
       throw err;
@@ -211,20 +239,22 @@ export class Agent {
         const msg = tool.confirmText?.(args as Record<string, any>) ?? `BlueRed wants to run "${name}" with ${JSON.stringify(args)}.\n\nAllow?`;
         if (!(await ctx.host.confirm(msg))) return 'The user declined this action.';
       }
-      return (await tool.run(args as Record<string, any>, ctx)) || 'Done.';
+      const out = (await tool.run(args as Record<string, any>, ctx)) || 'Done.';
+      ctx.macros?.capture(name, args);
+      return out;
     } catch (e: any) {
       return `Tool error: ${e?.message ?? e}`;
     }
   }
 
   /** Stand-alone vision call (used by look_at_screen). Routed like any other vision task. */
-  async askVision(question: string, image: ImagePart): Promise<string> {
+  async askVision(question: string, image: ImagePart, more: ImagePart[] = []): Promise<string> {
     const cls = classify(question, { hasImages: true });
     const { candidates } = this.deps.router.route(cls, { needsVision: true });
     if (!candidates.length) return 'No vision-capable model is available.';
     const { resp } = await this.callWithFallback(
       candidates,
-      (m) => ({ model: m.id, system: 'Answer the question about the screenshot concisely and precisely. Quote visible text exactly when relevant.', messages: [{ role: 'user', content: question, images: [image] }], maxTokens: 1024 }),
+      (m) => ({ model: m.id, system: 'Answer the question about the screenshot concisely and precisely. Quote visible text exactly when relevant.', messages: [{ role: 'user', content: question, images: [image, ...more] }], maxTokens: 1024 }),
       'vision',
     );
     return resp.text || 'I could not make out anything useful.';

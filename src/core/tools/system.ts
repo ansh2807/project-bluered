@@ -148,32 +148,6 @@ $c = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage 
     },
   },
   {
-    name: 'set_reminder',
-    description: 'Remind the user later with a spoken alert and notification. Give either minutes_from_now or an ISO local time.',
-    parameters: {
-      type: 'object',
-      properties: { text: { type: 'string' }, minutes_from_now: { type: 'number' }, at_iso: { type: 'string', description: 'e.g. 2026-12-03T18:00' } },
-      required: ['text'],
-    },
-    async run(a, { reminders }) {
-      let at = NaN;
-      if (a.at_iso) at = new Date(str(a.at_iso)).getTime();
-      if (!Number.isFinite(at)) at = Date.now() + num(a.minutes_from_now, 10) * 60_000;
-      if (at <= Date.now()) return 'That time has already passed.';
-      reminders.add(at, str(a.text));
-      return `Reminder set for ${new Date(at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.`;
-    },
-  },
-  {
-    name: 'list_reminders',
-    description: 'List pending reminders.',
-    parameters: { type: 'object', properties: {} },
-    async run(_a, { reminders }) {
-      const l = reminders.list();
-      return l.length ? l.map((r) => `${r.id}: ${new Date(r.at).toLocaleString('en-IN')} — ${r.text}`).join('\n') : 'No reminders.';
-    },
-  },
-  {
     name: 'power_action',
     description: 'Lock, sleep, restart or shut down the PC. The user will be asked to confirm.',
     parameters: { type: 'object', properties: { action: { type: 'string', enum: ['lock', 'sleep', 'restart', 'shutdown'] } }, required: ['action'] },

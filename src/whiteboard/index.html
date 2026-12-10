@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <title>BlueRed Whiteboard</title>
+  <link rel="stylesheet" href="board.css" />
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="logo"><i class="b"></i><i class="r"></i></span><b id="title">Whiteboard</b></div>
+    <div class="controls">
+      <span id="stepInfo"></span>
+      <button id="prev" title="Previous step">◀</button>
+      <button id="pause" title="Pause / play">❚❚</button>
+      <button id="next" title="Next step">▶</button>
+      <button id="close" title="Close">✕</button>
+    </div>
+  </header>
+  <main>
+    <svg id="board" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke" /></marker>
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04" /></pattern>
+      </defs>
+      <rect width="1000" height="600" fill="url(#grid)" />
+      <g id="ink"></g>
+    </svg>
+  </main>
+  <footer id="caption"></footer>
+  <script src="board.js"></script>
+</body>
+</html>

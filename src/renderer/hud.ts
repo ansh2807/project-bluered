@@ -1,4 +1,6 @@
 import type { BlueRedApi } from '../main/preload.ts';
+import { cameraFrames, recorderControl } from './media.ts';
+import { voiceprintFromBlob } from './voiceprint.ts';
 import { WakeWord } from './wake.ts';
 
 declare global {
@@ -104,7 +106,7 @@ function toolLabel(name: string, args: Record<string, any>): string {
 }
 
 // ── asking ────────────────────────────────────────────────────
-async function send(text: string, fromVoice = false) {
+async function send(text: string, fromVoice = false, voiceProfile?: number[] | null) {
   text = text.trim();
   if ((!text && !pending.length) || busy) return;
   busy = true;
@@ -132,12 +134,12 @@ async function send(text: string, fromVoice = false) {
   });
 
   try {
-    const r = await api.ask(text || 'What is in this image?', images.map(({ mimeType, base64 }) => ({ mimeType, base64 })));
+    const r = await api.ask(text || 'What is in this image?', images.map(({ mimeType, base64 }) => ({ mimeType, base64 })), voiceProfile ?? undefined);
     const body = bubble.querySelector('.body')!;
     body.innerHTML = md(r.text || 'Done.');
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.innerHTML = `<span class="badge"><span class="dot ${r.provider}"></span>${esc(r.label)}</span><span>${r.category.replace('_', ' ')}</span><span>$${r.costUsd < 0.0001 ? r.costUsd.toFixed(6) : r.costUsd.toFixed(4)}</span>`;
+    meta.innerHTML = `${r.guest ? '<span class="badge guest">guest</span>' : ''}<span class="badge"><span class="dot ${r.provider}"></span>${esc(r.label)}</span><span>${r.category.replace('_', ' ')}</span><span>$${r.costUsd < 0.0001 ? r.costUsd.toFixed(6) : r.costUsd.toFixed(4)}</span>`;
     bubble.append(meta);
     statusEl.textContent = '';
     if (fromVoice && settings?.voiceReplies) speak(r.text);
@@ -161,13 +163,57 @@ function speak(text: string) {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t.slice(0, 600));
   const voices = speechSynthesis.getVoices();
-  u.voice = voices.find((v) => /en-IN/i.test(v.lang)) ?? voices.find((v) => /en-(US|GB)/i.test(v.lang) && /natural|neural|aria|jenny/i.test(v.name)) ?? null;
-  u.rate = 1.05;
+  const pv = persona?.voice;
+  u.voice = (pv && voices.find((v) => pv.prefer.some((n: string) => v.name.includes(n)) && /^en/i.test(v.lang)))
+    ?? voices.find((v) => /en-IN/i.test(v.lang)) ?? voices.find((v) => /en-(US|GB)/i.test(v.lang) && /natural|neural|aria|jenny/i.test(v.name)) ?? null;
+  u.rate = pv?.rate ?? 1.05;
+  u.pitch = pv?.pitch ?? 1;
   wake.pause(true);
   u.onend = u.onerror = () => { if (!recorder) wake.pause(false); };
   speechSynthesis.speak(u);
 }
 api.onSpeak((t: string) => speak(t));
+let persona: any = null;
+api.onPersona((p: any) => { persona = p; statusEl.textContent = `${p.name} is here. ${p.greeting}`; document.documentElement.style.setProperty('--accent', p.accent); });
+
+// ── requests from the main process (camera, screen recorder) ──
+api.onUiRequest(async (req: any) => {
+  try {
+    let data: unknown;
+    if (req.kind === 'camera') {
+      statusEl.textContent = 'Using the camera…';
+      data = await cameraFrames(req.payload.count);
+      statusEl.textContent = '';
+    } else if (req.kind === 'recorder') {
+      data = await recorderControl(req.payload.action, req.payload.audio !== false, (b) => api.recChunk(b));
+    } else throw new Error(`Unknown request ${req.kind}`);
+    api.uiRespond(req.id, true, data);
+  } catch (e) {
+    statusEl.textContent = '';
+    api.uiRespond(req.id, false, cleanErr(e));
+  }
+});
+api.onRecState((s: string) => setRec(s));
+function setRec(state: string) {
+  const r = document.getElementById('recDot');
+  if (r) { r.classList.toggle('hidden', state === 'idle'); r.textContent = state === 'paused' ? 'PAUSED' : 'REC'; }
+}
+
+// ── phone companion: pairing card + "phone is viewing" banner ──
+api.onPairing((info: any) => {
+  const card = $('pairCard');
+  if (!info) { card.classList.add('hidden'); return; }
+  ($('pairQr') as HTMLImageElement).src = info.qr;
+  $('pairPin').textContent = info.pin.replace(/(\d{3})(\d{3})/, '$1 $2');
+  $('pairCa').textContent = info.caUrl;
+  openPanel('pairCard');
+});
+api.onViewing((on: boolean) => $('viewBanner').classList.toggle('hidden', !on));
+api.onScheduled((s: any) => {
+  hideWelcome();
+  const el = addBotPending();
+  el.querySelector('.body')!.innerHTML = `<strong>${s.kind === 'briefing' ? 'Daily briefing' : s.kind === 'macro' ? `Macro “${esc(s.text)}”` : 'Scheduled task'}:</strong><br>${md(s.result ?? '')}`;
+});
 api.onReminder((r: any) => { hideWelcome(); const el = addBotPending(); el.querySelector('.body')!.innerHTML = `<strong>Reminder:</strong> ${esc(r.text)}`; });
 
 // ── speech in: record until silence, then transcribe ─────────
@@ -219,9 +265,12 @@ async function startListening() {
     statusEl.textContent = 'Transcribing…';
     try {
       const blob = new Blob(chunks, { type: mime });
-      const text: string = await api.transcribe(await blob.arrayBuffer(), mime, (performance.now() - started) / 1000);
+      const [text, profile] = await Promise.all([
+        api.transcribe(await blob.arrayBuffer(), mime, (performance.now() - started) / 1000) as Promise<string>,
+        voiceprintFromBlob(blob),
+      ]);
       statusEl.textContent = '';
-      if (text) send(text, true);
+      if (text) send(text, true, profile);
       else statusEl.textContent = 'Didn\'t catch anything.';
     } catch (e) {
       statusEl.textContent = cleanErr(e);
@@ -318,6 +367,14 @@ function renderSettings() {
   $<HTMLInputElement>('setEmailPass').placeholder = settings.email?.hasPassword ? 'App password saved — paste to replace' : 'App password (16 letters)';
   $('emailResult').textContent = '';
   $('wakeStatus').textContent = wake.running ? 'Listening for “Hey BlueRed”.' : '';
+  draftPersona = settings.persona ?? 'blue';
+  renderPersonas();
+  $<HTMLInputElement>('setPhone').checked = !!settings.phoneEnabled;
+  renderPhones();
+  $<HTMLInputElement>('setYtId').value = settings.youtube?.clientId ?? '';
+  $<HTMLInputElement>('setYtSecret').value = '';
+  $<HTMLInputElement>('setYtSecret').placeholder = settings.youtube?.hasSecret ? 'Client secret saved — paste to replace' : 'Client secret';
+  $('ytResult').textContent = settings.youtube?.linked ? 'Channel linked ✓' : '';
   draftMode = settings.routingMode;
   syncSeg();
   const pin = $<HTMLSelectElement>('setPin');
@@ -376,6 +433,9 @@ $('btnSaveSettings').addEventListener('click', async () => {
     startWithWindows: $<HTMLInputElement>('setAutostart').checked,
     pinnedModel: $<HTMLSelectElement>('setPin').value || null,
     email: emailPatch(),
+    persona: draftPersona,
+    phoneEnabled: $<HTMLInputElement>('setPhone').checked,
+    youtube: ytPatch(),
     providers,
   });
   syncWake();
@@ -557,3 +617,50 @@ $('btnAddMem').addEventListener('click', async () => {
   for (const id of ['memName', 'memDetails', 'memPhone', 'memEmail']) $<HTMLInputElement>(id).value = '';
   renderMemory();
 });
+
+// ── personas / phone / YouTube settings ───────────────────────
+let personaList: any[] = [];
+let draftPersona = 'blue';
+async function renderPersonas() {
+  if (!personaList.length) personaList = await api.personas();
+  const seg = $('setPersona');
+  seg.innerHTML = personaList.map((p) => `<button data-p="${p.id}" class="${p.id === draftPersona ? 'on' : ''}">${esc(p.name)}</button>`).join('');
+  $('personaHelp').textContent = personaList.find((p) => p.id === draftPersona)?.greeting ?? '';
+}
+$('setPersona').addEventListener('click', (e) => {
+  const id = (e.target as HTMLElement).dataset.p;
+  if (id) { draftPersona = id; renderPersonas(); }
+});
+async function renderPhones() {
+  const s = await api.phoneStatus();
+  $('phoneList').innerHTML = s.paired.length
+    ? s.paired.map((p: any) => `<div class="phone-row"><span>${esc(p.name)} · ${p.online ? '<b style="color:var(--ok)">online</b>' : 'offline'}</span><button class="small-btn" data-unpair="${p.id}">Remove</button></div>`).join('')
+    : (s.enabled ? `Running at ${esc(s.url ?? '')}. No phones paired yet.` : 'Off.');
+}
+$('phoneList').addEventListener('click', async (e) => {
+  const id = (e.target as HTMLElement).dataset.unpair;
+  if (id) { await api.phoneUnpair(id); renderPhones(); }
+});
+$('btnPair').addEventListener('click', async () => {
+  $<HTMLInputElement>('setPhone').checked = true;
+  settings = await api.saveSettings({ phoneEnabled: true });
+  try { await api.phonePair(); } catch (e) { $('phoneList').textContent = cleanErr(e); }
+});
+$('pairClose').addEventListener('click', () => $('pairCard').classList.add('hidden'));
+function ytPatch() {
+  const clientId = $<HTMLInputElement>('setYtId').value.trim();
+  const clientSecret = $<HTMLInputElement>('setYtSecret').value.trim();
+  if (!clientId && !clientSecret) return undefined;
+  return { clientId, ...(clientSecret ? { clientSecret } : {}) };
+}
+$('btnYt').addEventListener('click', async () => {
+  const patch = ytPatch();
+  if (patch) settings = await api.saveSettings({ youtube: patch });
+  const res = $('ytResult');
+  res.className = 'test-result';
+  res.textContent = 'Opening Google sign-in in your browser…';
+  const r = await api.youtubeConnect();
+  res.className = `test-result ${r.ok ? 'ok' : 'bad'}`;
+  res.textContent = r.message;
+});
+api.info().then((i: any) => { if (i.persona) persona = i.persona; });

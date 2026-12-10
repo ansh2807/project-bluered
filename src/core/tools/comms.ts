@@ -1,4 +1,5 @@
 import { normalizePhone } from '../memory.ts';
+import { resolveUserPath } from './files.ts';
 import { clamp, num, str, type Tool, type ToolContext } from './types.ts';
 
 /** Accepts a saved contact name or a raw number; returns digits with country code. */
@@ -88,6 +89,105 @@ export const commsTools: Tool[] = [
       const ok = await ctx.host.confirm(`Send this email?\n\nTo: ${r.name}${r.name !== r.email ? ` <${r.email}>` : ''}\nSubject: ${str(a.subject)}\n\n${str(a.body).slice(0, 1500)}`);
       if (!ok) return 'The user cancelled the email.';
       return ctx.mail.send(r.email!, str(a.subject), str(a.body));
+    },
+  },
+
+  {
+    name: 'whatsapp_send_file',
+    description: 'Send a file (photo, PDF, document) to a WhatsApp contact or number through WhatsApp Desktop. The user confirms.',
+    parameters: { type: 'object', properties: { to: { type: 'string' }, path: { type: 'string' }, caption: { type: 'string' } }, required: ['to', 'path'] },
+    async run(a, ctx) {
+      if (ctx.host.platform !== 'win32') return 'Windows only.';
+      const r = resolvePhone(str(a.to), ctx);
+      if (r.error) return r.error;
+      const file = resolveUserPath(str(a.path), ctx.host);
+      if (!(await ctx.host.confirm(`Send this file to ${r.name} (+${r.phone}) on WhatsApp?\n\n${file}${a.caption ? `\n\nCaption: ${a.caption}` : ''}`))) return 'The user cancelled.';
+      await ctx.host.openExternal(`whatsapp://send?phone=${r.phone}${a.caption ? `&text=${encodeURIComponent(str(a.caption))}` : ''}`);
+      // Put the file on the clipboard as a file drop, paste it into the chat, then send.
+      const res = await ctx.host.powershell(`
+Set-Clipboard -Path $env:BR_FILE
+Start-Sleep -Milliseconds 2500
+$w = New-Object -ComObject WScript.Shell
+$ok = $w.AppActivate('WhatsApp')
+Start-Sleep -Milliseconds 700
+$w.SendKeys('^v')
+Start-Sleep -Milliseconds 2200
+$w.SendKeys('{ENTER}')
+if ($ok) { 'sent' } else { 'nofocus' }`, { BR_FILE: file });
+      return res.stdout.includes('sent') ? `Sent ${file.split(/[\\/]/).pop()} to ${r.name}.` : `Opened the chat with ${r.name} and copied the file — press Ctrl+V and Enter in WhatsApp.`;
+    },
+  },
+  {
+    name: 'read_whatsapp_chats',
+    description: 'Open WhatsApp Desktop (optionally a specific contact\'s chat) and read what is on screen — unread chats or recent messages.',
+    parameters: { type: 'object', properties: { contact: { type: 'string' } } },
+    async run(a, ctx) {
+      if (a.contact) {
+        const r = resolvePhone(str(a.contact), ctx);
+        if (r.error) return r.error;
+        await ctx.host.openExternal(`whatsapp://send?phone=${r.phone}`);
+      } else await ctx.host.openExternal('whatsapp:');
+      await new Promise((res) => setTimeout(res, 2500));
+      const shot = await ctx.host.captureScreen();
+      return ctx.askVision(a.contact
+        ? 'This is a WhatsApp chat. Transcribe the most recent messages (who said what, with times if visible), newest last.'
+        : 'This is the WhatsApp chat list. List the chats with unread messages (name, unread count, last message preview). If none look unread, list the 5 most recent chats.', shot);
+    },
+  },
+  {
+    name: 'whatsapp_call',
+    description: 'Open a contact\'s WhatsApp chat ready for a call (WhatsApp has no API to start the call itself — the user taps the call button).',
+    parameters: { type: 'object', properties: { to: { type: 'string' } }, required: ['to'] },
+    async run(a, ctx) {
+      const r = resolvePhone(str(a.to), ctx);
+      if (r.error) return r.error;
+      await ctx.host.openExternal(`whatsapp://send?phone=${r.phone}`);
+      return `Opened ${r.name}'s chat — tap the call button at the top right.`;
+    },
+  },
+  {
+    name: 'reply_email',
+    description: 'Reply to the most recent email (optionally from a specific sender or about a subject). The user sees the full reply and confirms.',
+    parameters: { type: 'object', properties: { from: { type: 'string', description: 'Sender name/address or subject words to find the email' }, body: { type: 'string' } }, required: ['body'] },
+    async run(a, ctx) {
+      if (!ctx.mail.configured()) return 'Email isn\'t set up yet.';
+      const list = await ctx.mail.list({ limit: 1, search: a.from ? str(a.from) : undefined });
+      const m = list[0];
+      if (!m) return 'I couldn\'t find that email.';
+      const addr = m.from.match(/<([^>]+)>/)?.[1] ?? m.from.trim();
+      const subject = /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`;
+      if (!(await ctx.host.confirm(`Reply to ${m.from}?\nSubject: ${subject}\n\n${str(a.body).slice(0, 1500)}`))) return 'The user cancelled the reply.';
+      return ctx.mail.send(addr, subject, str(a.body));
+    },
+  },
+  {
+    name: 'clear_junk_folder',
+    description: 'Empty the Junk/Spam folder (moves it to Trash). The user confirms.',
+    parameters: { type: 'object', properties: {} },
+    dangerous: true,
+    confirmText: () => 'Move everything in your Junk/Spam folder to Trash?',
+    async run(_a, { mail }) {
+      if (!mail.configured() || !mail.clearJunk) return 'Email isn\'t set up yet.';
+      const n = await mail.clearJunk();
+      return `Moved ${n} junk emails to Trash.`;
+    },
+  },
+  {
+    name: 'add_contact',
+    description: 'Save a contact (name with phone and/or email) for WhatsApp and email.',
+    parameters: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' }, email: { type: 'string' }, note: { type: 'string' } }, required: ['name'] },
+    async run(a, { memory }) {
+      const p = memory.upsert('person', str(a.name), { phone: a.phone, email: a.email, details: a.note });
+      return `Saved ${p.name}${p.phone ? ` · +${p.phone}` : ''}${p.email ? ` · ${p.email}` : ''}.`;
+    },
+  },
+  {
+    name: 'list_contacts',
+    description: 'List saved contacts.',
+    parameters: { type: 'object', properties: { search: { type: 'string' } } },
+    async run(a, { memory }) {
+      const l = memory.search(str(a.search), 'person');
+      return l.length ? l.map((p) => `${p.name}${p.phone ? ` · +${p.phone}` : ''}${p.email ? ` · ${p.email}` : ''}${p.details ? ` — ${p.details}` : ''}`).join('\n') : 'No contacts saved yet.';
     },
   },
 ];

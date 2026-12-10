@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Agent } from '../src/core/agent.ts';
@@ -12,41 +11,13 @@ import { DEFAULT_MODELS } from '../src/core/router/catalog.ts';
 import { Router } from '../src/core/router/router.ts';
 import { projectTools } from '../src/core/tools/agents.ts';
 import { ALL_TOOLS } from '../src/core/tools/index.ts';
-import type { Host, MailClient, ToolContext } from '../src/core/tools/types.ts';
+import type { Host } from '../src/core/tools/types.ts';
+import { baseCtx, ctxFor, fakeHost, mailFake, tmp } from './helpers.ts';
 import type { ChatProvider, ChatRequest, ChatResponse, ProviderId } from '../src/core/types.ts';
 
 const usage = { inputTokens: 2000, outputTokens: 500 };
 const mem = () => new MemoryStore({ load: () => [], save: () => {} });
-
-function fakeHost(workDir: string, confirm = true) {
-  const calls = { confirms: [] as string[], opened: [] as string[], ps: [] as string[], runs: [] as { cmd: string; cwd: string }[] };
-  const host: Host = {
-    platform: 'win32', homeDir: workDir, workDir,
-    openExternal: async (u) => { calls.opened.push(u); }, openPath: async () => '', clipboardRead: () => '', clipboardWrite: () => {},
-    notify: () => {}, speak: () => {},
-    confirm: async (m) => { calls.confirms.push(m); return confirm; },
-    captureScreen: async () => ({ mimeType: 'image/png', base64: '' }),
-    powershell: async (s) => { calls.ps.push(s); return { stdout: 'sent', stderr: '', code: 0 }; },
-    run: async (cmd, cwd) => { calls.runs.push({ cmd, cwd }); return { stdout: 'tests passed', stderr: '', code: 0 }; },
-    fetch: globalThis.fetch,
-  };
-  return { host, calls };
-}
-
-function mailFake(): MailClient & { sent: string[] } {
-  const sent: string[] = [];
-  return { sent, configured: () => true, list: async () => [], read: async () => ({ from: '', to: '', subject: '', date: '', text: '' }), send: async (to) => { sent.push(to); return `Email sent to ${to}.`; } };
-}
-
-function ctxFor(host: Host, memory = mem(), mail: MailClient = mailFake()): ToolContext {
-  return {
-    host, memory, mail, jobs: new JobManager({ load: () => [], save: () => {} }),
-    reminders: { add: () => 'r', list: () => [], cancel: () => true },
-    askVision: async () => '', runTask: async () => ({ text: '', costUsd: 0, label: '' }),
-  };
-}
 const tool = (n: string) => ALL_TOOLS.find((t) => t.name === n)!;
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bluered-'));
 
 test('memory merges by name, normalises Indian numbers and finds people by first name', () => {
   const m = mem();
@@ -64,7 +35,7 @@ test('memory merges by name, normalises Indian numbers and finds people by first
 test('WhatsApp: unknown contacts are refused, known ones confirmed then sent', async () => {
   const { host, calls } = fakeHost(tmp());
   const memory = mem();
-  const ctx = ctxFor(host, memory);
+  const ctx = ctxFor(host, { memory });
   assert.match(await tool('send_whatsapp').run({ to: 'Sam Demo', message: 'hi' }, ctx), /don't have a contact/);
   memory.upsert('person', 'Sam Demo', { phone: '90000 00002' });
   const out = await tool('send_whatsapp').run({ to: 'Sam', message: 'Reached home' }, ctx);
@@ -86,7 +57,7 @@ test('email: contact name resolves to address and needs confirmation', async () 
   const memory = mem();
   memory.upsert('person', 'Manager', { email: 'boss@example.com' });
   const mail = mailFake();
-  const out = await tool('send_email').run({ to: 'manager', subject: 'Leave', body: 'Taking Friday off.' }, ctxFor(host, memory, mail));
+  const out = await tool('send_email').run({ to: 'manager', subject: 'Leave', body: 'Taking Friday off.' }, ctxFor(host, { memory, mail }));
   assert.deepEqual(mail.sent, ['boss@example.com']);
   assert.match(calls.confirms[0], /Subject: Leave/);
   assert.match(out, /sent/);
@@ -123,7 +94,7 @@ function agentWith(script: (req: ChatRequest) => ChatResponse, host: Host) {
   const on = { enabled: true, monthlyBudgetUsd: 0, freeTier: false };
   const router = new Router(() => ({ models: DEFAULT_MODELS, mode: 'balanced', providers: { openai: on, gemini: on, anthropic: on } }), ledger);
   const jobs = new JobManager({ load: () => [], save: () => {} });
-  const agent = new Agent({ router, ledger, providers, tools: ALL_TOOLS, getKey: () => 'k', userName: () => 'Test User', toolCtx: { host, memory: mem(), jobs, mail: mailFake(), reminders: { add: () => 'r', list: () => [], cancel: () => true } } });
+  const agent = new Agent({ router, ledger, providers, tools: ALL_TOOLS, getKey: () => 'k', userName: () => 'Test User', toolCtx: baseCtx(host, { jobs, mail: mailFake() }) });
   const finished = (kind: string) => new Promise<Job>((res) => jobs.onChange((j) => { if (j.kind === kind && j.status !== 'running') res(j); }));
   return { agent, jobs, finished };
 }

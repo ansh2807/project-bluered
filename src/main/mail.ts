@@ -46,7 +46,7 @@ export class ImapMailClient implements MailClient {
     }
   }
 
-  async list(opts: { unreadOnly?: boolean; limit?: number; search?: string }): Promise<MailSummary[]> {
+  async list(opts: { unreadOnly?: boolean; limit?: number; search?: string; days?: number }): Promise<MailSummary[]> {
     return this.withInbox(async (c) => {
       const isGmail = this.cfg()!.imapHost.includes('gmail');
       let query: SearchObject = opts.unreadOnly ? { seen: false } : { all: true };
@@ -55,6 +55,7 @@ export class ImapMailClient implements MailClient {
           ? { ...(opts.unreadOnly ? { seen: false } : {}), gmraw: opts.search }
           : { ...(opts.unreadOnly ? { seen: false } : {}), or: [{ from: opts.search }, { subject: opts.search }, { body: opts.search }] };
       }
+      if (opts.days) query = { ...query, since: new Date(Date.now() - opts.days * 86_400_000) };
       const uids = ((await c.search(query, { uid: true })) || []).slice(-(opts.limit ?? 10));
       if (!uids.length) return [];
       const out: MailSummary[] = [];
@@ -93,6 +94,32 @@ export class ImapMailClient implements MailClient {
     const t = nodemailer.createTransport({ host: cfg.smtpHost, port: cfg.smtpPort, secure: cfg.smtpPort === 465, auth: { user: cfg.address, pass: cfg.password } });
     const info = await t.sendMail({ from: cfg.address, to, subject, text: body });
     return `Email sent to ${to} (id ${info.messageId}).`;
+  }
+
+  async clearJunk(): Promise<number> {
+    const cfg = this.cfg();
+    if (!cfg) throw new Error('Email is not set up.');
+    const client = new ImapFlow({ host: cfg.imapHost, port: cfg.imapPort, secure: true, auth: { user: cfg.address, pass: cfg.password }, logger: false });
+    await client.connect();
+    try {
+      const boxes = await client.list();
+      const junk = boxes.find((b) => b.specialUse === '\\Junk') ?? boxes.find((b) => /junk|spam/i.test(b.path));
+      const trash = boxes.find((b) => b.specialUse === '\\Trash') ?? boxes.find((b) => /trash|bin|deleted/i.test(b.path));
+      if (!junk) return 0;
+      const lock = await client.getMailboxLock(junk.path);
+      try {
+        const count = client.mailbox ? client.mailbox.exists : 0;
+        if (count) {
+          if (trash) await client.messageMove('1:*', trash.path);
+          else await client.messageFlagsAdd('1:*', ['\\Deleted']);
+        }
+        return count;
+      } finally {
+        lock.release();
+      }
+    } finally {
+      await client.logout().catch(() => {});
+    }
   }
 
   /** Used by Settings → Test. */
